@@ -8,6 +8,26 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.6.1
+
+Snag now gets yt-dlp installed in more places: without administrator
+rights, behind a firewall, and on PCs where it would not even open.
+
+- **Snag opens on PCs without working OpenGL.** On some virtual machines,
+  remote desktops and PCs with missing graphics drivers, 1.6.0 quietly
+  showed no window at all. Snag now starts with Direct3D 12 when OpenGL is
+  not available, and if neither works it says so instead of vanishing.
+- **yt-dlp installs into a protected folder with one prompt.** When Snag's
+  yt-dlp folder is one only an administrator can write to, such as a
+  portable copy in Program Files, Windows asks once and the whole install
+  goes through. Everywhere else no administrator rights are needed.
+- **A firewall no longer leaves you without yt-dlp.** When Snag cannot
+  reach GitHub directly and has no proxy set in its settings, it tries the
+  proxy your computer is set to use. If that fails too, it says plainly
+  what is in the way and offers to open yt-dlp's release page, so you can
+  download it in your browser and pick the file in Snag. A picked file has
+  to prove it is yt-dlp before it replaces anything.
+
 ## 1.6.0 - Strengthening the Walls
 
 Faster, safer and up to date underneath: fixes from a review of the whole
