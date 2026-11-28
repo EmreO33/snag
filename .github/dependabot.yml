@@ -1,4 +1,4 @@
-# Dependabot: weekly pull requests for Snag's Rust crates and for the actions
+# Dependabot: monthly pull requests for Snag's Rust crates and for the actions
 # its workflows use, plus security fixes as soon as an advisory is published.
 #
 # A pull request that changes Cargo.lock fails CI's "linux packaging" job until
@@ -10,8 +10,7 @@ updates:
   - package-ecosystem: cargo
     directory: /snag
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     groups:
       # One pull request for every compatible update, rather than one each.
@@ -23,8 +22,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
       actions:
         patterns: ["*"]
