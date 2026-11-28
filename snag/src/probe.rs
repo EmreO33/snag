@@ -5,7 +5,9 @@
 //! "paste and hope" into something that can show you what you are about to get.
 
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 
 use crate::settings::Settings;
 use crate::util;
@@ -182,6 +184,8 @@ pub fn spawn(
     tx: Sender<ProbeResult>,
     repaint: impl Fn() + Send + 'static,
 ) {
+    let cancel = Arc::new(AtomicBool::new(false));
+    replace_current(Some(cancel.clone()));
     std::thread::spawn(move || {
         let _ = tx.send(ProbeResult {
             url: url.clone(),
@@ -214,7 +218,11 @@ pub fn spawn(
         args.push(url.clone());
 
         let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
-        let state = match util::run_capture(&settings.ytdlp_bin(), &borrowed) {
+        let Some(reply) = run_unless_cancelled(&settings.ytdlp_bin(), &borrowed, &cancel) else {
+            // A newer link took over: nobody is waiting for this answer.
+            return;
+        };
+        let state = match reply {
             Ok(out) => match serde_json::from_str::<serde_json::Value>(&out) {
                 Ok(json) => ProbeState::Done(Box::new(parse(&url, &json))),
                 Err(e) => ProbeState::Failed(format!("could not read yt-dlp's reply: {e}")),
@@ -225,6 +233,84 @@ pub fn spawn(
         let _ = tx.send(ProbeResult { url, state });
         repaint();
     });
+}
+
+/// The look-up running now, told to stop when another one starts.
+static CURRENT: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+
+/// Stop the look-up running now, if there is one, and make `next` (if any)
+/// the one to stop next time.
+///
+/// Its answer would be thrown away anyway, since only the link in the box is
+/// shown; stopping it also stops a yt-dlp that would otherwise keep using the
+/// network and a CPU core for up to half a minute, once per link pasted.
+fn replace_current(next: Option<Arc<AtomicBool>>) {
+    if let Ok(mut current) = CURRENT.lock() {
+        if let Some(old) = std::mem::replace(&mut *current, next) {
+            old.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Stop the look-up running now: the box was cleared, or holds a batch of
+/// links, which are not previewed.
+pub fn cancel_current() {
+    replace_current(None);
+}
+
+/// Run `program` like [`util::run_capture`], unless `cancel` is raised first,
+/// in which case it and everything it started are stopped and the answer is
+/// None.
+fn run_unless_cancelled(
+    program: &str,
+    args: &[&str],
+    cancel: &AtomicBool,
+) -> Option<Result<String, String>> {
+    use std::process::Stdio;
+    let mut cmd = util::command(program);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    util::own_group(&mut cmd);
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(e) => return Some(Err(format!("could not run {program}: {e}"))),
+    };
+    // Read both pipes as they fill, or a chatty yt-dlp blocks on a full one.
+    let drain = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut bytes);
+            }
+            String::from_utf8_lossy(&bytes).trim().to_string()
+        })
+    };
+    let stdout = drain(child.stdout.take().map(|p| Box::new(p) as _));
+    let stderr = drain(child.stderr.take().map(|p| Box::new(p) as _));
+
+    let status = loop {
+        if cancel.load(Ordering::Relaxed) {
+            util::kill_tree(&mut child);
+            let _ = child.wait();
+            return None;
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(50)),
+            Err(e) => return Some(Err(format!("could not run {program}: {e}"))),
+        }
+    };
+    let stdout = stdout.join().unwrap_or_default();
+    let stderr = stderr.join().unwrap_or_default();
+    Some(if status.success() {
+        Ok(stdout)
+    } else if stderr.is_empty() {
+        Err(stdout)
+    } else {
+        Err(stderr)
+    })
 }
 
 /// How wide a fetched thumbnail is kept. The card shows it far smaller than
@@ -256,6 +342,44 @@ pub fn fetch_thumbnail(url: &str) -> Option<egui::ColorImage> {
 #[cfg(test)]
 mod tests {
     use super::parse;
+
+    /// A look-up that is cancelled stops its process at once, rather than
+    /// running to the end and answering nobody.
+    #[test]
+    fn a_cancelled_look_up_stops_its_process() {
+        use super::run_unless_cancelled;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        use std::time::{Duration, Instant};
+
+        // Something that would run for 30 seconds if left alone.
+        let (program, args): (&str, &[&str]) = if cfg!(windows) {
+            ("ping", &["-n", "31", "127.0.0.1"])
+        } else {
+            ("sleep", &["30"])
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            flag.store(true, Ordering::Relaxed);
+        });
+        let started = Instant::now();
+        assert!(run_unless_cancelled(program, args, &cancel).is_none());
+        assert!(started.elapsed() < Duration::from_secs(10));
+
+        // And one that is not cancelled answers as usual.
+        let quiet = AtomicBool::new(false);
+        let (program, args): (&str, &[&str]) = if cfg!(windows) {
+            ("cmd", &["/C", "echo hello"])
+        } else {
+            ("echo", &["hello"])
+        };
+        assert_eq!(
+            run_unless_cancelled(program, args, &quiet),
+            Some(Ok("hello".to_string()))
+        );
+    }
 
     #[test]
     fn reads_a_single_video() {

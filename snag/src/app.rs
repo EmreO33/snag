@@ -615,6 +615,7 @@ impl SnagApp {
         // Only one link at a time is worth previewing; a pasted batch is not.
         let single = url.lines().count() == 1 && crate::util::looks_like_url(&url);
         if !single {
+            crate::probe::cancel_current();
             self.probe = ProbeState::Idle;
             return;
         }
