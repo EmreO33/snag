@@ -8,6 +8,21 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.6.2
+
+Two smaller fixes that make Snag lighter to run.
+
+- **Starting is quicker on PCs without working OpenGL.** Since 1.6.1 Snag
+  falls back to Direct3D 12 there, but it found that out again on every
+  launch, which cost a few seconds each time. It now remembers, and tries
+  OpenGL again once after each update, in case a new graphics driver has
+  fixed it.
+- **Pasting link after link no longer piles up work in the background.**
+  Snag looks up each link you paste to show its preview. A look-up for a
+  link you had already replaced kept running for up to half a minute, using
+  the network and a processor core for an answer nobody would see. It now
+  stops as soon as a newer link takes its place.
+
 ## 1.6.1
 
 Snag now gets yt-dlp installed in more places: without administrator

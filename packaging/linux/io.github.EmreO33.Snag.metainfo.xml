@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.6.2" date="2026-11-28">
+      <description>
+        <p>Quicker to start where OpenGL does not work, and link previews
+          stop the look-ups for links you have already replaced.</p>
+      </description>
+    </release>
     <release version="1.6.1" date="2026-11-28">
       <description>
         <p>Installing yt-dlp works in more places: behind a firewall or
