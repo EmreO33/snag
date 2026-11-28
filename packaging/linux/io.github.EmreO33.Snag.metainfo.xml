@@ -96,6 +96,13 @@
   </keywords>
 
   <releases>
+    <release version="1.6.1" date="2026-11-28">
+      <description>
+        <p>Installing yt-dlp works in more places: behind a firewall or
+          proxy, where it can also be downloaded in the browser and picked
+          by hand, and in folders that need administrator rights.</p>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-11-15">
       <description>
         <p>Faster and safer: downloaded tools are checked against their
