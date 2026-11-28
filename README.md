@@ -48,6 +48,11 @@ scoop bucket add snag https://github.com/EmreO33/snag
 scoop install snag
 ```
 
+or with [Chocolatey](https://community.chocolatey.org/packages/snag):
+```powershell
+choco install snag
+```
+
 </td>
 <td>
 
