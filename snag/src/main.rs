@@ -346,28 +346,91 @@ fn main() -> eframe::Result<()> {
         // A window loop cannot be built twice in one process, so the second
         // attempt is a second process.
         #[cfg(windows)]
-        if renderer == eframe::Renderer::Glow && opengl_failed(e) && start_with_d3d12() {
-            return Ok(());
+        {
+            if renderer == eframe::Renderer::Glow && opengl_failed(e) {
+                // Every later launch goes straight to Direct3D 12, rather
+                // than spending seconds finding out again that OpenGL fails.
+                remember_d3d12(true);
+                if relaunch_with(D3D12) {
+                    return Ok(());
+                }
+            }
+            // Direct3D 12 failed where it was only remembered, not just
+            // found to be needed: forget it and start over the usual way,
+            // OpenGL first, which may be what works on this PC now.
+            if renderer == eframe::Renderer::Wgpu
+                && matches!(e, eframe::Error::Wgpu(_))
+                && std::env::var_os(RENDERER_ENV).is_none()
+            {
+                remember_d3d12(false);
+                if relaunch_with(OPENGL) {
+                    return Ok(());
+                }
+            }
         }
         startup_failed(e);
     }
     result
 }
 
-/// What the copy of Snag started after OpenGL failed is told to draw with.
+/// What a copy of Snag started again after its first renderer failed is told
+/// to draw with.
 #[cfg(windows)]
 const RENDERER_ENV: &str = "SNAG_RENDERER";
 #[cfg(windows)]
 const D3D12: &str = "d3d12";
+#[cfg(windows)]
+const OPENGL: &str = "opengl";
 
-/// OpenGL, unless this is the copy started because OpenGL would not work.
-/// OpenGL first because it starts faster and is what Snag has always used.
+/// The note, in Snag's settings folder, that OpenGL failed on this PC.
+#[cfg(windows)]
+const RENDERER_NOTE: &str = "renderer.txt";
+
+/// OpenGL, unless this is a copy started because OpenGL would not work, or
+/// this version of Snag has already found that it does not. OpenGL first
+/// because it starts faster and is what Snag has always used.
 fn chosen_renderer() -> eframe::Renderer {
     #[cfg(windows)]
-    if std::env::var_os(RENDERER_ENV).is_some_and(|v| v == D3D12) {
-        return eframe::Renderer::Wgpu;
+    {
+        match std::env::var_os(RENDERER_ENV) {
+            Some(v) if v == D3D12 => return eframe::Renderer::Wgpu,
+            Some(v) if v == OPENGL => return eframe::Renderer::Glow,
+            _ => {}
+        }
+        if remembers_d3d12() {
+            return eframe::Renderer::Wgpu;
+        }
     }
     eframe::Renderer::Glow
+}
+
+/// What the note says when this version found OpenGL failing. The version is
+/// in it so that an update tries OpenGL once more: a driver installed since
+/// may have fixed it.
+#[cfg(windows)]
+fn renderer_note_text() -> String {
+    format!("{D3D12} {}", env!("CARGO_PKG_VERSION"))
+}
+
+#[cfg(windows)]
+fn remembers_d3d12() -> bool {
+    std::fs::read_to_string(bootstrap::config_dir().join(RENDERER_NOTE))
+        .is_ok_and(|t| t.trim() == renderer_note_text())
+}
+
+/// Write the note, or remove it. Failing to is harmless: Snag finds out again.
+#[cfg(windows)]
+fn remember_d3d12(yes: bool) {
+    let dir = bootstrap::config_dir();
+    let path = dir.join(RENDERER_NOTE);
+    if yes {
+        // On a first launch the settings folder is not there yet: setup
+        // makes it only when it finishes, and this note is needed before.
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(path, renderer_note_text());
+    } else {
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 /// Whether Snag stopped because OpenGL could not start, rather than for any
@@ -380,15 +443,15 @@ fn opengl_failed(e: &eframe::Error) -> bool {
     )
 }
 
-/// Start Snag again, with the same arguments, drawing with Direct3D 12.
+/// Start Snag again, with the same arguments, drawing with `renderer`.
 #[cfg(windows)]
-fn start_with_d3d12() -> bool {
+fn relaunch_with(renderer: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
     };
     std::process::Command::new(exe)
         .args(std::env::args_os().skip(1))
-        .env(RENDERER_ENV, D3D12)
+        .env(RENDERER_ENV, renderer)
         .spawn()
         .is_ok()
 }
