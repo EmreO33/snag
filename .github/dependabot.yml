@@ -1,0 +1,32 @@
+# Dependabot: weekly pull requests for Snag's Rust crates and for the actions
+# its workflows use, plus security fixes as soon as an advisory is published.
+#
+# A pull request that changes Cargo.lock fails CI's "linux packaging" job until
+# packaging/flatpak/cargo-sources.json matches it. That job uploads the
+# regenerated file as the `cargo-sources` artifact: commit it to the pull
+# request's branch and CI passes.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /snag
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request for every compatible update, rather than one each.
+      compatible:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
