@@ -36,8 +36,18 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             let any = !app.history.entries.is_empty();
             if theme::action_button(ui, &p, "clear history", false, any).clicked() {
-                app.history.clear();
-                let _ = app.history.save();
+                let n = app.history.entries.len();
+                app.ask(
+                    "clear history?",
+                    if n == 1 {
+                        "forgets the one finished download. the file itself stays where it is."
+                            .to_string()
+                    } else {
+                        format!("forgets all {n} finished downloads. the files themselves stay where they are.")
+                    },
+                    "clear history",
+                    crate::app::Confirmed::ClearHistory,
+                );
             }
         });
     });

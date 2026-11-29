@@ -226,9 +226,14 @@ fn presets(app: &mut SnagApp, ui: &mut egui::Ui) -> bool {
         changed = true;
     }
     if let Some(i) = remove {
-        let gone = app.settings.presets.remove(i);
-        app.toast(format!("deleted {}", gone.tidy_name()), false);
-        changed = true;
+        let name = app.settings.presets[i].name.clone();
+        let tidy = app.settings.presets[i].tidy_name();
+        app.ask(
+            format!("delete {tidy}?"),
+            "the preset is gone for good. downloads made with it are not affected.",
+            "delete preset",
+            crate::app::Confirmed::DeletePreset(i, name),
+        );
     }
     if let Some(i) = move_up {
         app.settings.presets.swap(i - 1, i);

@@ -49,6 +49,25 @@ pub enum PlaylistChoice {
     Pick,
 }
 
+/// Something that cannot be undone, waiting for a yes. See ui::confirm_dialog.
+pub struct Confirm {
+    pub title: String,
+    pub body: String,
+    pub yes: &'static str,
+    pub what: Confirmed,
+    pub at: Instant,
+}
+
+/// What a yes in the confirm dialog goes on to do.
+#[derive(Clone, PartialEq)]
+pub enum Confirmed {
+    ClearHistory,
+    CancelAll,
+    CancelJob(u64),
+    /// By index, with the name to make sure it is still the same one.
+    DeletePreset(usize, String),
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum View {
     Setup,
@@ -358,6 +377,8 @@ pub struct SnagApp {
 
     /// Messages in the corner, oldest first. See ui::toasts.
     pub toasts: Vec<Toast>,
+    /// A question in front of everything, when one is being asked.
+    pub confirm: Option<Confirm>,
     toast_count: u64,
     /// Why the settings could not be read, if they could not, for the setup
     /// screen to show: it has no status bar for the toast.
@@ -475,6 +496,7 @@ impl SnagApp {
             upd_tx,
             upd_rx,
             toasts: Vec::new(),
+            confirm: None,
             toast_count: 0,
             settings_warning: load_warning.clone(),
             dirty_since: None,
@@ -557,6 +579,57 @@ impl SnagApp {
             id: self.toast_count,
             leaving: None,
         });
+    }
+
+    /// Ask before doing `what`, which cannot be taken back.
+    pub fn ask(
+        &mut self,
+        title: impl Into<String>,
+        body: impl Into<String>,
+        yes: &'static str,
+        what: Confirmed,
+    ) {
+        self.confirm = Some(Confirm {
+            title: title.into(),
+            body: body.into(),
+            yes,
+            what,
+            at: Instant::now(),
+        });
+    }
+
+    /// Do what the confirm dialog was answered yes to.
+    pub fn confirmed(&mut self, what: Confirmed) {
+        match what {
+            Confirmed::ClearHistory => {
+                self.history.clear();
+                let _ = self.history.save();
+                self.toast("history cleared", false);
+            }
+            Confirmed::CancelAll => {
+                for j in self.jobs.iter_mut().filter(|j| !j.state.is_terminal()) {
+                    j.cancel();
+                    if j.state == crate::jobs::JobState::Queued {
+                        j.state = crate::jobs::JobState::Cancelled;
+                    }
+                }
+            }
+            Confirmed::CancelJob(id) => {
+                if let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) {
+                    j.cancel();
+                    if j.state == crate::jobs::JobState::Queued {
+                        j.state = crate::jobs::JobState::Cancelled;
+                    }
+                }
+            }
+            Confirmed::DeletePreset(i, name) => {
+                if self.settings.presets.get(i).is_some_and(|p| p.name == name) {
+                    let gone = self.settings.presets.remove(i);
+                    self.toast(format!("deleted {}", gone.tidy_name()), false);
+                    self.mark_dirty();
+                }
+            }
+        }
     }
 
     pub fn mark_dirty(&mut self) {
@@ -2047,6 +2120,7 @@ impl eframe::App for SnagApp {
             ui::sidebar(self, ui);
             ui::status_bar(self, ui);
             ui::toasts(self, &ctx);
+            ui::confirm_dialog(self, &ctx);
         }
 
         // A screen that has just been switched to fades up and settles the

@@ -491,3 +491,135 @@ pub fn toasts(app: &mut SnagApp, ctx: &egui::Context) {
     }
     ctx.request_repaint_after(std::time::Duration::from_millis(16));
 }
+
+/// The question in front of everything, when something that cannot be
+/// undone has been asked for: the page dims, a card asks, and nothing else
+/// can be clicked until it is answered. Escape, or a click on the dimmed
+/// page, is "no".
+pub fn confirm_dialog(app: &mut SnagApp, ctx: &egui::Context) {
+    let Some(ask) = &app.confirm else {
+        return;
+    };
+    let p = app.palette;
+    let shown = motion::ramp(ask.at.elapsed().as_secs_f32(), motion::ENTER);
+    if shown < 1.0 {
+        ctx.request_repaint();
+    }
+    let screen = ctx.content_rect();
+    let mut answer: Option<bool> = None;
+
+    // The dimmed page, which also swallows every click meant for it.
+    let backdrop = egui::Area::new(egui::Id::unique("snag_confirm_backdrop"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .interactable(true)
+        .show(ctx, |ui| {
+            let (rect, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
+            ui.painter().rect_filled(
+                rect,
+                CornerRadius::ZERO,
+                Color32::from_black_alpha((150.0 * shown) as u8),
+            );
+            resp
+        });
+    if backdrop.inner.clicked() {
+        answer = Some(false);
+    }
+
+    let width = 420.0_f32.min(screen.width() - 48.0);
+    let title = ask.title.clone();
+    let body = ask.body.clone();
+    let yes = ask.yes;
+    // On the layer above the backdrop, so a click on the card stays on it.
+    egui::Area::new(egui::Id::unique("snag_confirm_card"))
+        .order(egui::Order::Tooltip)
+        .anchor(
+            egui::Align2::CENTER_CENTER,
+            Vec2::new(0.0, (1.0 - shown) * 8.0),
+        )
+        .show(ctx, |ui| {
+            ui.set_opacity(shown);
+            egui::Frame::NONE
+                .fill(p.panel)
+                .stroke(Stroke::new(1.0_f32, p.line))
+                .corner_radius(CornerRadius::same(14))
+                .inner_margin(egui::Margin::same(22))
+                .shadow(egui::epaint::Shadow {
+                    offset: [0, 8],
+                    blur: 28,
+                    spread: 0,
+                    color: Color32::from_black_alpha(110),
+                })
+                .show(ui, |ui| {
+                    ui.set_width(width - 44.0);
+                    ui.label(egui::RichText::new(&title).size(16.0).color(p.text));
+                    ui.add_space(8.0);
+                    ui.label(egui::RichText::new(&body).size(12.5).color(p.dim));
+                    ui.add_space(20.0);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if danger_button(ui, &p, yes).clicked() {
+                            answer = Some(true);
+                        }
+                        ui.add_space(4.0);
+                        if crate::theme::action_button(ui, &p, "keep", false, true).clicked() {
+                            answer = Some(false);
+                        }
+                    });
+                });
+        });
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        answer = Some(false);
+    }
+
+    match answer {
+        Some(true) => {
+            if let Some(ask) = app.confirm.take() {
+                app.confirmed(ask.what);
+            }
+        }
+        Some(false) => app.confirm = None,
+        None => {}
+    }
+}
+
+/// The button that does the thing that cannot be undone: outlined in the
+/// theme's red, filled with it only while the pointer is on it, so it is
+/// clearly the serious one without shouting.
+fn danger_button(ui: &mut egui::Ui, p: &Palette, text: &str) -> egui::Response {
+    let font = FontId::new(14.0, FontFamily::Monospace);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_string(), font, Color32::PLACEHOLDER);
+    let (rect, response) =
+        ui.allocate_exact_size(Vec2::new(galley.size().x + 30.0, 34.0), Sense::click());
+    if ui.is_rect_visible(rect) {
+        let t = motion::on_off(
+            ui.ctx(),
+            response.id.with("hover"),
+            response.hovered(),
+            motion::HOVER,
+        );
+        let rect = if response.is_pointer_button_down_on() {
+            rect.shrink(1.0)
+        } else {
+            rect
+        };
+        ui.painter().rect_filled(
+            rect,
+            CornerRadius::same(10),
+            p.bad.gamma_multiply(0.12 + 0.88 * t),
+        );
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::same(10),
+            Stroke::new(1.0_f32, p.bad.gamma_multiply(0.7)),
+            egui::StrokeKind::Inside,
+        );
+        let ink = motion::mix(p.bad, p.bg, t);
+        ui.painter()
+            .galley(rect.center() - galley.size() * 0.5, galley, ink);
+    }
+    let label = text.to_string();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.clone()));
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
