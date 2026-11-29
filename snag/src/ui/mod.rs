@@ -189,15 +189,6 @@ pub fn sidebar(app: &mut SnagApp, ui: &mut egui::Ui) {
 pub fn status_bar(app: &mut SnagApp, ui: &mut egui::Ui) {
     let p = app.palette;
 
-    // Toasts fade out after a few seconds.
-    let toast = app.toast.as_ref().and_then(|t| {
-        let age = t.at.elapsed().as_secs_f32();
-        (age < 5.0).then(|| (t.text.clone(), t.bad, age))
-    });
-    if toast.is_none() {
-        app.toast = None;
-    }
-
     egui::Panel::bottom("snag_status")
         .exact_size(30.0)
         .frame(
@@ -207,29 +198,13 @@ pub fn status_bar(app: &mut SnagApp, ui: &mut egui::Ui) {
         )
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                match &toast {
-                    Some((text, bad, age)) => {
-                        let arriving = motion::ramp(*age, motion::ENTER);
-                        let leaving = if *age > 4.0 { 5.0 - *age } else { 1.0 };
-                        let base = if *bad { p.bad } else { p.good };
-                        let color = base.gamma_multiply((arriving * leaving).clamp(0.0, 1.0));
-                        // Slides in from the left by a few pixels as it fades.
-                        ui.add_space((1.0 - arriving) * 8.0);
-                        ui.label(egui::RichText::new(text).size(12.0).color(color));
-                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(
-                            if arriving < 1.0 { 16 } else { 120 },
-                        ));
-                    }
-                    None => {
-                        let active = app.active_job_count();
-                        let text = if active > 0 {
-                            format!("{active} running")
-                        } else {
-                            "idle".to_string()
-                        };
-                        ui.label(egui::RichText::new(text).size(12.0).color(p.faint));
-                    }
-                }
+                let active = app.active_job_count();
+                let text = if active > 0 {
+                    format!("{active} running")
+                } else {
+                    "idle".to_string()
+                };
+                ui.label(egui::RichText::new(text).size(12.0).color(p.faint));
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // A missing ffmpeg is worth a permanent word in the corner,
@@ -385,4 +360,134 @@ pub fn number_row(
         });
     });
     changed
+}
+
+/// How long a toast stays: long enough to read twice, longer for a problem.
+fn toast_life(bad: bool) -> f32 {
+    if bad {
+        8.0
+    } else {
+        5.0
+    }
+}
+
+/// The messages in the bottom right corner, Sonner style: small cards that
+/// rise into place, stack (newest at the bottom), stay while the pointer is
+/// on them, and fade away on their own or when closed.
+pub fn toasts(app: &mut SnagApp, ctx: &egui::Context) {
+    let p = app.palette;
+    let now = std::time::Instant::now();
+    const FADE: f32 = 0.22;
+    const SHOWN: usize = 3;
+
+    // Time up, or pushed out by newer ones: start leaving.
+    let count = app.toasts.len();
+    for (i, t) in app.toasts.iter_mut().enumerate() {
+        let too_many = count - i > SHOWN;
+        if t.leaving.is_none() && (too_many || t.at.elapsed().as_secs_f32() > toast_life(t.bad)) {
+            t.leaving = Some(now);
+        }
+    }
+    app.toasts
+        .retain(|t| t.leaving.is_none_or(|l| l.elapsed().as_secs_f32() < FADE));
+    if app.toasts.is_empty() {
+        return;
+    }
+
+    let screen = ctx.content_rect();
+    let width = 340.0_f32.min(screen.width() - 32.0);
+    // Above the status bar, inset from the corner like the page's margins.
+    let mut bottom = screen.bottom() - 30.0 - 16.0;
+    let mut hovered_any = false;
+    let mut close: Option<u64> = None;
+
+    for t in app.toasts.iter().rev() {
+        let arriving = motion::ramp(t.at.elapsed().as_secs_f32(), motion::ENTER);
+        let leaving = t
+            .leaving
+            .map(|l| 1.0 - (l.elapsed().as_secs_f32() / FADE).clamp(0.0, 1.0))
+            .unwrap_or(1.0);
+        let alpha = (arriving * leaving).clamp(0.0, 1.0);
+        // Rises the last few pixels as it appears.
+        let lift = (1.0 - arriving) * 10.0;
+
+        let font = egui::FontId::new(12.5, egui::FontFamily::Monospace);
+        let wrap = width - 28.0 - 34.0;
+        let galley = ctx.fonts_mut(|f| f.layout(t.text.clone(), font, p.text, wrap));
+        let height = galley.size().y + 24.0;
+        let rect = egui::Rect::from_min_size(
+            egui::pos2(screen.right() - 16.0 - width, bottom - height + lift),
+            Vec2::new(width, height),
+        );
+        bottom -= height + 8.0;
+
+        egui::Area::new(egui::Id::unique(("snag_toast", t.id)))
+            .order(egui::Order::Foreground)
+            .fixed_pos(rect.min)
+            .interactable(true)
+            .show(ctx, |ui| {
+                ui.set_opacity(alpha);
+                let (r, resp) = ui.allocate_exact_size(rect.size(), Sense::hover());
+                let painter = ui.painter();
+                // A soft shadow, then the card itself.
+                painter.rect_filled(
+                    r.translate(Vec2::new(0.0, 4.0)).expand(2.0),
+                    CornerRadius::same(14),
+                    egui::Color32::from_black_alpha(70),
+                );
+                painter.rect_filled(r, CornerRadius::same(12), p.panel);
+                painter.rect_stroke(
+                    r,
+                    CornerRadius::same(12),
+                    egui::Stroke::new(1.0_f32, p.line),
+                    egui::StrokeKind::Inside,
+                );
+                let dot = if t.bad { p.bad } else { p.good };
+                painter.circle_filled(egui::pos2(r.left() + 16.0, r.top() + 19.0), 3.5, dot);
+                painter.galley(egui::pos2(r.left() + 28.0, r.top() + 12.0), galley, p.text);
+
+                // The close mark shows while the pointer is on the card.
+                let x_rect = egui::Rect::from_center_size(
+                    egui::pos2(r.right() - 18.0, r.top() + 19.0),
+                    Vec2::splat(20.0),
+                );
+                let x = ui.interact(
+                    x_rect,
+                    egui::Id::unique(("snag_toast_close", t.id)),
+                    Sense::click(),
+                );
+                if resp.hovered() || x.hovered() {
+                    hovered_any = true;
+                    let c = if x.hovered() { p.text } else { p.dim };
+                    let m = x_rect.center();
+                    let s = 4.0;
+                    let stroke = egui::Stroke::new(1.5_f32, c);
+                    painter.line_segment([m - Vec2::splat(s), m + Vec2::splat(s)], stroke);
+                    painter.line_segment([m + Vec2::new(-s, s), m + Vec2::new(s, -s)], stroke);
+                }
+                if x.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    close = Some(t.id);
+                }
+                let text = t.text.clone();
+                resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, true, text.clone())
+                });
+            });
+    }
+
+    if let Some(id) = close {
+        if let Some(t) = app.toasts.iter_mut().find(|t| t.id == id) {
+            t.leaving.get_or_insert(now);
+        }
+    }
+    // Reading one: the clock stops for all of them, as Sonner does.
+    if hovered_any {
+        for t in app.toasts.iter_mut().filter(|t| t.leaving.is_none()) {
+            let life = toast_life(t.bad) - 0.5;
+            if t.at.elapsed().as_secs_f32() > life {
+                t.at = now - std::time::Duration::from_secs_f32(life);
+            }
+        }
+    }
+    ctx.request_repaint_after(std::time::Duration::from_millis(16));
 }
