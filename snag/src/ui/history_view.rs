@@ -43,20 +43,16 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
     });
 
     if app.history.entries.is_empty() {
-        ui.add_space(40.0);
-        ui.vertical_centered(|ui| {
-            ui.label(
-                egui::RichText::new("nothing downloaded yet")
-                    .size(14.0)
-                    .color(p.dim),
-            );
-            ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("finished downloads are remembered here, across restarts")
-                    .size(12.0)
-                    .color(p.faint),
-            );
-        });
+        if theme::empty_state(
+            ui,
+            &p,
+            app.logo.as_ref(),
+            "nothing downloaded yet",
+            "finished downloads are remembered here, across restarts",
+            Some("paste a link"),
+        ) {
+            app.view = crate::app::View::Home;
+        }
         return;
     }
 

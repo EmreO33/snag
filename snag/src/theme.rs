@@ -623,6 +623,47 @@ pub fn logo(ui: &mut Ui, p: &Palette, size: f32, texture: Option<&egui::TextureH
     );
 }
 
+/// What a page shows when it has nothing to list: the mark in faint grey,
+/// what is missing, how it gets filled, and a button that goes and does it.
+/// Centred in the space left, so an empty page reads as empty on purpose
+/// rather than as one that failed to load. Answers whether the button was
+/// clicked.
+pub fn empty_state(
+    ui: &mut Ui,
+    p: &Palette,
+    texture: Option<&egui::TextureHandle>,
+    title: &str,
+    hint: &str,
+    action: Option<&str>,
+) -> bool {
+    let mut clicked = false;
+    // Roughly the block's own height, so centring it puts it in the middle.
+    let block = if action.is_some() { 210.0 } else { 160.0 };
+    let above = ((ui.available_height() - block) * 0.42).max(24.0);
+    ui.add_space(above);
+    ui.vertical_centered(|ui| {
+        let size = 64.0;
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+        if let Some(texture) = texture {
+            ui.painter().image(
+                texture.id(),
+                rect,
+                Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                p.faint.gamma_multiply(0.7),
+            );
+        }
+        ui.add_space(14.0);
+        ui.label(egui::RichText::new(title).size(15.0).color(p.text));
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(hint).size(12.0).color(p.dim));
+        if let Some(action) = action {
+            ui.add_space(18.0);
+            clicked = action_button(ui, p, action, false, true).clicked();
+        }
+    });
+    clicked
+}
+
 /// A thin progress bar with the accent fill.
 pub fn progress_bar(ui: &mut Ui, p: &Palette, fraction: f32, indeterminate: bool) {
     let width = ui.available_width();
