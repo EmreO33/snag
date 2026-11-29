@@ -295,12 +295,29 @@ fn page(app: &mut SnagApp, ui: &mut egui::Ui) {
 fn preview(app: &mut SnagApp, ui: &mut egui::Ui, p: &theme::Palette) {
     match &app.probe {
         crate::probe::ProbeState::Working => {
+            // The shape of the card that is coming, so the page does not jump
+            // when it arrives, and so the wait looks like loading rather
+            // than like nothing happening.
             ui.add_space(12.0);
-            ui.label(
-                egui::RichText::new("checking the link...")
-                    .size(12.0)
-                    .color(p.dim),
-            );
+            let card = theme::card(ui, p, |ui| {
+                // As wide as the real card will be, so nothing moves sideways.
+                ui.set_min_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    theme::skeleton(ui, p, egui::Vec2::new(121.0, 68.0), 6);
+                    ui.add_space(10.0);
+                    ui.vertical(|ui| {
+                        ui.add_space(6.0);
+                        let w = ui.available_width();
+                        theme::skeleton(ui, p, egui::Vec2::new((w * 0.62).min(380.0), 14.0), 4);
+                        ui.add_space(10.0);
+                        theme::skeleton(ui, p, egui::Vec2::new((w * 0.34).min(200.0), 10.0), 4);
+                    });
+                });
+                ui.response()
+            });
+            card.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, "checking the link")
+            });
         }
         crate::probe::ProbeState::Failed(e) => {
             ui.add_space(12.0);

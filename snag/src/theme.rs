@@ -664,6 +664,54 @@ pub fn empty_state(
     clicked
 }
 
+/// A grey stand-in for something still loading, with a soft light passing
+/// over it. Every skeleton on screen shares one sweep, keyed on the clock, so
+/// a card's blocks shimmer together rather than each on its own beat.
+pub fn skeleton(ui: &mut Ui, p: &Palette, size: Vec2, radius: u8) -> Response {
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, CornerRadius::same(radius), p.well);
+        // The sweep travels across the whole window's width, so blocks
+        // side by side are lit one after the other, like one light moving.
+        let t = ui.input(|i| i.time) as f32;
+        let screen = ui.ctx().content_rect();
+        let span = screen.width() + 400.0;
+        let centre = screen.left() - 200.0 + (t * 0.55).fract() * span;
+        let half = 140.0;
+        let steps = 16;
+        for i in 0..steps {
+            let a = i as f32 / steps as f32;
+            let x0 = centre - half + a * half * 2.0;
+            let w = half * 2.0 / steps as f32;
+            // Brightest in the middle of the band, nothing at its edges.
+            let strength = 1.0 - (a * 2.0 - 1.0).abs();
+            let band = Rect::from_min_max(
+                egui::pos2(x0, rect.top()),
+                egui::pos2(x0 + w + 0.5, rect.bottom()),
+            )
+            .intersect(rect);
+            if band.width() > 0.0 {
+                painter.rect_filled(
+                    band,
+                    CornerRadius::ZERO,
+                    p.line.gamma_multiply(0.55 * strength * strength),
+                );
+            }
+        }
+        // Rounded corners again over the band's square ends.
+        painter.rect_stroke(
+            rect,
+            CornerRadius::same(radius),
+            Stroke::new(2.0_f32, p.card),
+            egui::StrokeKind::Outside,
+        );
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(33));
+    }
+    response
+}
+
 /// What a badge is saying, which decides its colour.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tone {
