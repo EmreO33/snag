@@ -96,6 +96,14 @@
   </keywords>
 
   <releases>
+    <release version="1.7.0" date="2026-11-29">
+      <description>
+        <p>A coat of polish: link previews appear as an outline while they
+          load, messages show as cards in the corner, Snag asks before
+          throwing anything away, and downloads show their state as
+          badges.</p>
+      </description>
+    </release>
     <release version="1.6.2" date="2026-11-28">
       <description>
         <p>Quicker to start where OpenGL does not work, and link previews

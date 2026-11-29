@@ -8,6 +8,29 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.7.0 - The Designer
+
+A coat of polish: the same black, monospace Snag, with the small things
+made clearer.
+
+- **Link previews show up as a shape before they arrive.** While a link is
+  being looked up, a grey outline of its card holds the place, and the real
+  one fades in over it.
+- **Messages appear as cards in the corner.** They stack, stay while your
+  pointer is on them, and can be closed. Problems stay a little longer.
+- **Snag asks before throwing things away.** Clearing history, cancelling
+  every download, cancelling one that is under way, and deleting a preset
+  now ask first.
+- **Queue and history show their state as badges.** Done is green, failed
+  is red, interrupted is amber, and a download under way has a pulsing dot.
+- **The settings tabs fit on one row.** It scrolls sideways under the
+  mouse wheel and fades where more tabs are hidden.
+- **The link box shows when it has the cursor**, with a soft ring.
+- **Short buttons explain themselves** when you rest the pointer on them.
+- **An empty queue or history says what goes there** and offers a way to
+  start.
+- **The status bar along the bottom has more room.**
+
 ## 1.6.2
 
 Two smaller fixes that make Snag lighter to run.
