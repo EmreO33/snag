@@ -188,7 +188,7 @@ pub fn sidebar(app: &mut SnagApp, ui: &mut egui::Ui) {
 
 /// How tall the status bar along the bottom is. Shared with the toasts, which
 /// sit just above it.
-const STATUS_BAR_HEIGHT: f32 = 40.0;
+const STATUS_BAR_HEIGHT: f32 = 48.0;
 
 pub fn status_bar(app: &mut SnagApp, ui: &mut egui::Ui) {
     let p = app.palette;
@@ -198,7 +198,7 @@ pub fn status_bar(app: &mut SnagApp, ui: &mut egui::Ui) {
         .frame(
             egui::Frame::NONE
                 .fill(p.panel)
-                .inner_margin(egui::Margin::symmetric(20, 11)),
+                .inner_margin(egui::Margin::symmetric(22, 15)),
         )
         .show(ui, |ui| {
             ui.horizontal(|ui| {
