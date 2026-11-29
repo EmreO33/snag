@@ -38,12 +38,18 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
             }
             let has_active = app.jobs.iter().any(|j| !j.state.is_terminal());
             if theme::action_button(ui, &p, "cancel all", false, has_active).clicked() {
-                for j in app.jobs.iter_mut().filter(|j| !j.state.is_terminal()) {
-                    j.cancel();
-                    if j.state == JobState::Queued {
-                        j.state = JobState::Cancelled;
-                    }
-                }
+                let n = app.jobs.iter().filter(|j| !j.state.is_terminal()).count();
+                app.ask(
+                    "cancel everything?",
+                    if n == 1 {
+                        "stops the unfinished download. what it has fetched so far is thrown away."
+                            .to_string()
+                    } else {
+                        format!("stops {n} unfinished downloads. what they have fetched so far is thrown away.")
+                    },
+                    "cancel all",
+                    crate::app::Confirmed::CancelAll,
+                );
             }
         });
     });
@@ -112,11 +118,26 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
     for action in actions {
         match action {
             Action::Cancel(id) => {
-                if let Some(j) = app.jobs.iter_mut().find(|j| j.id == id) {
-                    j.cancel();
-                    if j.state == JobState::Queued {
-                        j.state = JobState::Cancelled;
-                    }
+                // A download that has not begun loses nothing; one under
+                // way loses what it has fetched, so that one asks first.
+                let under_way = app.jobs.iter().find(|j| j.id == id).is_some_and(|j| {
+                    matches!(j.state, JobState::Downloading | JobState::PostProcessing)
+                });
+                if under_way {
+                    let name: String = app
+                        .jobs
+                        .iter()
+                        .find(|j| j.id == id)
+                        .map(|j| j.display_name().chars().take(60).collect())
+                        .unwrap_or_default();
+                    app.ask(
+                        "cancel this download?",
+                        format!("{name}\n\nwhat has downloaded so far is thrown away."),
+                        "cancel download",
+                        crate::app::Confirmed::CancelJob(id),
+                    );
+                } else {
+                    app.confirmed(crate::app::Confirmed::CancelJob(id));
                 }
             }
             Action::ResumeAll => {
