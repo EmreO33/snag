@@ -49,20 +49,16 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
     });
 
     if app.jobs.is_empty() {
-        ui.add_space(40.0);
-        ui.vertical_centered(|ui| {
-            ui.label(
-                egui::RichText::new("nothing here yet")
-                    .size(14.0)
-                    .color(p.dim),
-            );
-            ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("links you snag will show up here")
-                    .size(12.0)
-                    .color(p.faint),
-            );
-        });
+        if theme::empty_state(
+            ui,
+            &p,
+            app.logo.as_ref(),
+            "nothing in the queue",
+            "links you snag show up here while they download",
+            Some("paste a link"),
+        ) {
+            app.view = crate::app::View::Home;
+        }
         return;
     }
 
