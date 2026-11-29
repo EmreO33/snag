@@ -153,6 +153,19 @@ pub fn apply(ctx: &egui::Context, p: &Palette, scale: f32) {
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.dim);
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.line);
 
+    // Tooltips: the toasts' dark card, a thin line and a soft shadow, shown
+    // after a short pause so they answer a question rather than flicker
+    // past on the way to something else.
+    v.popup_shadow = egui::epaint::Shadow {
+        offset: [0, 6],
+        blur: 18,
+        spread: 0,
+        color: Color32::from_black_alpha(if v.dark_mode { 110 } else { 40 }),
+    };
+    style.interaction.tooltip_delay = 0.35;
+    style.spacing.tooltip_width = 320.0;
+    style.spacing.menu_margin = egui::Margin::symmetric(12, 9);
+
     style.spacing.item_spacing = Vec2::new(8.0, 8.0);
     style.spacing.button_padding = Vec2::new(12.0, 7.0);
     style.spacing.interact_size.y = 30.0;

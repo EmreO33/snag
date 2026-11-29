@@ -437,7 +437,7 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if theme::pill(ui, &p, "show in folder", false, true).clicked()
+                                    if theme::pill(ui, &p, "show in folder", false, true).on_hover_text("opens the folder with this file selected").clicked()
                                     {
                                         util::reveal(&path);
                                     }

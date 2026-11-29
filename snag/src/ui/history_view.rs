@@ -163,20 +163,32 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
                             if theme::pill(ui, &p, "open", false, here).clicked() {
                                 actions.push(Action::Open(file.clone()));
                             }
-                            if theme::pill(ui, &p, "show in folder", false, here).clicked() {
+                            if theme::pill(ui, &p, "show in folder", false, here)
+                                .on_hover_text("opens the folder with this file selected")
+                                .clicked()
+                            {
                                 actions.push(Action::Reveal(file.clone()));
                             }
-                            if theme::pill(ui, &p, "clip", false, here).clicked() {
+                            if theme::pill(ui, &p, "clip", false, here)
+                                .on_hover_text("cut a part out of this file on the remux screen")
+                                .clicked()
+                            {
                                 actions.push(Action::Clip(file.clone()));
                             }
                         }
-                        if theme::pill(ui, &p, "download again", false, true).clicked() {
+                        if theme::pill(ui, &p, "download again", false, true)
+                            .on_hover_text("queue this link again, the same way")
+                            .clicked()
+                        {
                             actions.push(Action::Again(entry.url.clone(), entry.mode));
                         }
                         if theme::pill(ui, &p, "copy link", false, true).clicked() {
                             actions.push(Action::CopyUrl(entry.url.clone()));
                         }
-                        if theme::pill(ui, &p, "forget", false, true).clicked() {
+                        if theme::pill(ui, &p, "forget", false, true)
+                            .on_hover_text("remove it from history. the file stays")
+                            .clicked()
+                        {
                             actions.push(Action::Forget(i));
                         }
                     });

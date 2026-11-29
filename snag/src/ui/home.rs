@@ -172,10 +172,14 @@ fn page(app: &mut SnagApp, ui: &mut egui::Ui) {
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if theme::action_button(ui, &p, "download", true, true).clicked() {
+                        if theme::action_button(ui, &p, "download", true, true)
+                            .on_hover_text("add it to the queue. enter in the link box does the same")
+                            .clicked() {
                             submit = true;
                         }
-                        if theme::action_button(ui, &p, "paste", false, true).clicked() {
+                        if theme::action_button(ui, &p, "paste", false, true)
+                            .on_hover_text("put the link you copied into the box")
+                            .clicked() {
                             match util::clipboard_text() {
                                 Some(t) if !t.trim().is_empty() => {
                                     app.url_input = t.trim().to_string();
