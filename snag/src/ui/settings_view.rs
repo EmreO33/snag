@@ -25,7 +25,7 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
     });
 
     let mut tab = app.settings_tab;
-    theme::pill_group(ui, &p, &mut tab, SettingsTab::ALL, |t| t.label());
+    theme::pill_strip(ui, &p, &mut tab, SettingsTab::ALL, |t| t.label());
     app.settings_tab = tab;
     ui.add_space(16.0);
 
