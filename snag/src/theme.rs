@@ -664,6 +664,63 @@ pub fn empty_state(
     clicked
 }
 
+/// What a badge is saying, which decides its colour.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tone {
+    /// A plain fact: grey on grey.
+    Neutral,
+    /// Something is happening now: grey, with a dot that breathes.
+    Live,
+    Good,
+    Warn,
+    Bad,
+}
+
+/// A small pill stating a status or a fact. Coloured only where colour
+/// means something (done, failed, needs a look); everything else stays in
+/// the theme's greys.
+pub fn badge(ui: &mut Ui, p: &Palette, text: &str, tone: Tone) -> Response {
+    let font = FontId::new(11.5, FontFamily::Monospace);
+    let ink = match tone {
+        Tone::Neutral => p.dim,
+        Tone::Live => p.text,
+        Tone::Good => p.good,
+        Tone::Warn => p.warn,
+        Tone::Bad => p.bad,
+    };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_string(), font, Color32::PLACEHOLDER);
+    let dot = if tone == Tone::Live { 12.0 } else { 0.0 };
+    let size = Vec2::new(galley.size().x + 16.0 + dot, 20.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let fill = match tone {
+            Tone::Neutral | Tone::Live => p.well,
+            _ => ink.gamma_multiply(0.14),
+        };
+        ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+        if tone == Tone::Live {
+            let t = ui.input(|i| i.time) as f32;
+            let pulse = 0.45 + 0.55 * ((t * 2.6).sin() * 0.5 + 0.5);
+            ui.painter().circle_filled(
+                egui::pos2(rect.left() + 11.0, rect.center().y),
+                3.0,
+                p.text.gamma_multiply(pulse),
+            );
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(50));
+        }
+        let pos = egui::pos2(
+            rect.left() + 8.0 + dot,
+            rect.center().y - galley.size().y * 0.5,
+        );
+        ui.painter().galley(pos, galley, ink);
+    }
+    announce(&response, egui::Role::Label, true, text);
+    response
+}
+
 /// A thin progress bar with the accent fill.
 pub fn progress_bar(ui: &mut Ui, p: &Palette, fraction: f32, indeterminate: bool) {
     let width = ui.available_width();
