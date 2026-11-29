@@ -237,6 +237,11 @@ pub struct Toast {
     pub text: String,
     pub bad: bool,
     pub at: Instant,
+    /// Told apart by this, not by their text: two toasts may say the same.
+    pub id: u64,
+    /// Set when it is closed or runs out of time, so it can fade away
+    /// rather than vanish.
+    pub leaving: Option<Instant>,
 }
 
 pub struct SnagApp {
@@ -351,7 +356,9 @@ pub struct SnagApp {
     app_tx: Sender<SelfUpdateEvent>,
     app_rx: Receiver<SelfUpdateEvent>,
 
-    pub toast: Option<Toast>,
+    /// Messages in the corner, oldest first. See ui::toasts.
+    pub toasts: Vec<Toast>,
+    toast_count: u64,
     /// Why the settings could not be read, if they could not, for the setup
     /// screen to show: it has no status bar for the toast.
     pub settings_warning: Option<String>,
@@ -467,7 +474,8 @@ impl SnagApp {
             update_log: Vec::new(),
             upd_tx,
             upd_rx,
-            toast: None,
+            toasts: Vec::new(),
+            toast_count: 0,
             settings_warning: load_warning.clone(),
             dirty_since: None,
             settings,
@@ -530,10 +538,24 @@ impl SnagApp {
     // --- helpers -----------------------------------------------------------
 
     pub fn toast(&mut self, text: impl Into<String>, bad: bool) {
-        self.toast = Some(Toast {
-            text: text.into(),
+        let text = text.into();
+        // The same message again (a second click, say) restarts the one
+        // showing rather than stacking a copy of it.
+        if let Some(same) = self
+            .toasts
+            .iter_mut()
+            .find(|t| t.text == text && t.bad == bad && t.leaving.is_none())
+        {
+            same.at = Instant::now();
+            return;
+        }
+        self.toast_count += 1;
+        self.toasts.push(Toast {
+            text,
             bad,
             at: Instant::now(),
+            id: self.toast_count,
+            leaving: None,
         });
     }
 
@@ -2024,6 +2046,7 @@ impl eframe::App for SnagApp {
         if self.view != View::Setup {
             ui::sidebar(self, ui);
             ui::status_bar(self, ui);
+            ui::toasts(self, &ctx);
         }
 
         // A screen that has just been switched to fades up and settles the
