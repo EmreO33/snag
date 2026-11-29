@@ -281,17 +281,27 @@ fn job_card(
                 if !job.state.is_terminal() && theme::pill(ui, p, "cancel", false, true).clicked() {
                     actions.push(Action::Cancel(job.id));
                 }
-                if job.state.is_terminal() && theme::pill(ui, p, "retry", false, true).clicked() {
+                if job.state.is_terminal()
+                    && theme::pill(ui, p, "retry", false, true)
+                        .on_hover_text("start this download over")
+                        .clicked()
+                {
                     actions.push(Action::Retry(job.id));
                 }
                 if let Some(file) = &job.file {
                     if theme::pill(ui, p, "open", false, true).clicked() {
                         actions.push(Action::Open(file.clone()));
                     }
-                    if theme::pill(ui, p, "show in folder", false, true).clicked() {
+                    if theme::pill(ui, p, "show in folder", false, true)
+                        .on_hover_text("opens the folder with this file selected")
+                        .clicked()
+                    {
                         actions.push(Action::Reveal(file.clone()));
                     }
-                    if theme::pill(ui, p, "clip", false, true).clicked() {
+                    if theme::pill(ui, p, "clip", false, true)
+                        .on_hover_text("cut a part out of this file on the remux screen")
+                        .clicked()
+                    {
                         actions.push(Action::Clip(file.clone()));
                     }
                 }
