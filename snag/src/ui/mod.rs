@@ -186,15 +186,19 @@ pub fn sidebar(app: &mut SnagApp, ui: &mut egui::Ui) {
         });
 }
 
+/// How tall the status bar along the bottom is. Shared with the toasts, which
+/// sit just above it.
+const STATUS_BAR_HEIGHT: f32 = 40.0;
+
 pub fn status_bar(app: &mut SnagApp, ui: &mut egui::Ui) {
     let p = app.palette;
 
     egui::Panel::bottom("snag_status")
-        .exact_size(30.0)
+        .exact_size(STATUS_BAR_HEIGHT)
         .frame(
             egui::Frame::NONE
                 .fill(p.panel)
-                .inner_margin(egui::Margin::symmetric(14, 6)),
+                .inner_margin(egui::Margin::symmetric(20, 11)),
         )
         .show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -397,7 +401,7 @@ pub fn toasts(app: &mut SnagApp, ctx: &egui::Context) {
     let screen = ctx.content_rect();
     let width = 340.0_f32.min(screen.width() - 32.0);
     // Above the status bar, inset from the corner like the page's margins.
-    let mut bottom = screen.bottom() - 30.0 - 16.0;
+    let mut bottom = screen.bottom() - STATUS_BAR_HEIGHT - 16.0;
     let mut hovered_any = false;
     let mut close: Option<u64> = None;
 
