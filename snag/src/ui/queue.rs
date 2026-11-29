@@ -188,23 +188,22 @@ fn job_card(
             ui.label(egui::RichText::new(short).size(14.0).color(p.text));
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let color = match job.state {
-                    JobState::Done => p.good,
-                    JobState::Failed(_) => p.bad,
-                    JobState::Cancelled => p.faint,
-                    _ => p.dim,
+                let tone = match job.state {
+                    JobState::Done => theme::Tone::Good,
+                    JobState::Failed(_) => theme::Tone::Bad,
+                    JobState::Interrupted => theme::Tone::Warn,
+                    JobState::Starting | JobState::Downloading | JobState::PostProcessing => {
+                        theme::Tone::Live
+                    }
+                    JobState::Queued | JobState::Cancelled => theme::Tone::Neutral,
                 };
-                ui.label(
-                    egui::RichText::new(job.state.label())
-                        .size(12.0)
-                        .color(color),
-                );
+                theme::badge(ui, p, job.state.label(), tone);
                 // The format too, when this one was told to be different.
                 let kind = match job.overrides.format_label(job.mode) {
                     Some(format) => format!("{}, {format}", job.mode.label()),
                     None => job.mode.label().to_string(),
                 };
-                ui.label(egui::RichText::new(kind).size(12.0).color(p.faint));
+                theme::badge(ui, p, &kind, theme::Tone::Neutral);
             });
         });
 

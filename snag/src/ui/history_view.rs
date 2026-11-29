@@ -128,20 +128,21 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
 
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        let mut facts = vec![entry.mode.label().to_string()];
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        theme::badge(ui, &p, entry.mode.label(), theme::Tone::Neutral);
                         if entry.bytes > 0.0 {
-                            facts.push(util::human_bytes(entry.bytes));
+                            theme::badge(
+                                ui,
+                                &p,
+                                &util::human_bytes(entry.bytes),
+                                theme::Tone::Neutral,
+                            );
                         }
                         // Say so plainly rather than offering a button that
                         // would just fail.
                         if !entry.file_exists() {
-                            facts.push("file moved or deleted".to_string());
+                            theme::badge(ui, &p, "file moved or deleted", theme::Tone::Warn);
                         }
-                        ui.label(
-                            egui::RichText::new(facts.join("  ·  "))
-                                .size(12.0)
-                                .color(p.dim),
-                        );
                     });
 
                     ui.add_space(10.0);
