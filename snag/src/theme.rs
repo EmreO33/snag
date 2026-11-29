@@ -212,6 +212,10 @@ fn announce_selected(
 /// introducing a row of pills can leave the same gap and keep the rhythm.
 pub const PILL_PAD_X: f32 = 14.0;
 
+/// A little over a pill's height (its text plus padding, at least 30
+/// points), as a ceiling for a row of them.
+const PILL_HEIGHT: f32 = 40.0;
+
 /// The dim word in front of a row of pills ("quality", "take", "preset").
 ///
 /// Pills carry their own padding, so text to text they sit a pill's padding
@@ -327,41 +331,33 @@ pub fn pill_strip<T: PartialEq + Copy>(
         .inner_margin(egui::Margin::same(4))
         .show(ui, |ui| {
             let id = ui.scope_id().with("pill_strip");
-            // Where a wheel turn last frame asked the row to be.
-            let wanted: Option<f32> = ui.data_mut(|d| d.remove_temp(id.with("wanted")));
-            let mut area = egui::ScrollArea::horizontal()
-                .id_salt(id)
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-            if let Some(x) = wanted {
-                area = area.horizontal_scroll_offset(x);
-            }
-            let out = area.show(ui, |ui| {
-                ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
-                ui.horizontal(|ui| {
-                    for opt in options {
-                        let selected = *value == *opt;
-                        let r = pill(ui, p, label(opt), selected, true);
-                        if r.clicked() {
-                            *value = *opt;
-                            changed = true;
-                            r.scroll_to_me(Some(Align::Center));
-                        }
-                    }
-                });
-            });
-
             // A plain wheel turn moves a sideways-only row sideways: nobody
-            // reaches for shift to scroll a row of tabs.
-            let hovered = ui.rect_contains_pointer(out.inner_rect);
+            // reaches for shift to scroll a row of tabs. egui does that
+            // itself when asked, and only while the pointer is on the row.
+            ui.style_mut().always_scroll_the_only_direction = true;
+            let out = egui::ScrollArea::horizontal()
+                .id_salt(id)
+                // Only as tall as the pills. Left to itself the area took
+                // the whole page's height, so the wheel anywhere below the
+                // tabs counted as being on them and scrolled them too.
+                .auto_shrink([false, true])
+                .max_height(PILL_HEIGHT)
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
+                    ui.horizontal(|ui| {
+                        for opt in options {
+                            let selected = *value == *opt;
+                            let r = pill(ui, p, label(opt), selected, true);
+                            if r.clicked() {
+                                *value = *opt;
+                                changed = true;
+                                r.scroll_to_me(Some(Align::Center));
+                            }
+                        }
+                    });
+                });
             let overflow = out.content_size.x - out.inner_rect.width();
-            if hovered && overflow > 0.0 {
-                let wheel = ui.input(|i| i.smooth_scroll_delta);
-                if wheel.y != 0.0 && wheel.x == 0.0 {
-                    let x = (out.state.clamped_offset().x - wheel.y).clamp(0.0, overflow);
-                    ui.data_mut(|d| d.insert_temp(id.with("wanted"), x));
-                    ui.ctx().request_repaint();
-                }
-            }
 
             // The fades: a strip of the frame's own colour, opaque at the
             // edge and clear inwards, over whichever side hides more pills.
