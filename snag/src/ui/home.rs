@@ -58,16 +58,31 @@ fn page(app: &mut SnagApp, ui: &mut egui::Ui) {
 
                 // --- the link field ---------------------------------------
                 let mut submit = false;
-                egui::Frame::NONE
+                // Known up front so the frame can be drawn focused: whether
+                // the box has the cursor is only settled once it is drawn,
+                // and last frame's answer is the one that is on screen.
+                let link_id = egui::Id::unique("snag_link_box");
+                let focused = ui.memory(|m| m.has_focus(link_id));
+                let ring_t = crate::motion::on_off(
+                    ui.ctx(),
+                    link_id.with("ring"),
+                    focused,
+                    crate::motion::HOVER,
+                );
+                let field = egui::Frame::NONE
                     .fill(p.well)
                     .corner_radius(CornerRadius::same(12))
-                    .stroke(egui::Stroke::new(1.0_f32, p.line))
+                    .stroke(egui::Stroke::new(
+                        1.0_f32,
+                        crate::motion::mix(p.line, p.dim, ring_t),
+                    ))
                     .inner_margin(egui::Margin::symmetric(6, 4))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.add_space(6.0);
                             ui.label(egui::RichText::new("->").size(14.0).color(p.faint));
                             let edit = egui::TextEdit::singleline(&mut app.url_input)
+                                .id(link_id)
                                 .hint_text(
                                     egui::RichText::new("paste the link here").color(p.faint),
                                 )
@@ -96,6 +111,17 @@ fn page(app: &mut SnagApp, ui: &mut egui::Ui) {
                             }
                         });
                     });
+                // The focus ring: a soft halo just outside the border, in the
+                // theme's own grey rather than a colour, so it reads as
+                // "this is where you type" without changing the look.
+                if ring_t > 0.0 {
+                    ui.painter().rect_stroke(
+                        field.response.rect.expand(2.5),
+                        CornerRadius::same(14),
+                        egui::Stroke::new(3.0_f32, p.dim.gamma_multiply(0.28 * ring_t)),
+                        egui::StrokeKind::Outside,
+                    );
+                }
 
                 ui.add_space(10.0);
 
