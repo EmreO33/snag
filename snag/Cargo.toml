@@ -17,7 +17,7 @@ eframe = { version = "0.37", default-features = false, features = ["accesskit", 
 egui = { version = "0.37", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-directories = "5"
+directories = "6"
 arboard = "3"
 # socks-proxy, so a socks5:// proxy in settings works for Snag's own
 # requests as it does for yt-dlp's.
