@@ -75,7 +75,7 @@ raw-window-handle = "0.6"
 # the two features below, and rfd only pulls either in on Linux, so enabling
 # one elsewhere costs nothing.
 [dependencies.rfd]
-version = "0.15"
+version = "0.16"
 default-features = false
 
 [features]
