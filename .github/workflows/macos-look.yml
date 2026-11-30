@@ -42,6 +42,22 @@ jobs:
           spctl -a -vv -t exec quarantined 2>&1 || true
           rm quarantined
 
+      # The README's steps, exactly, on a file in the state a browser leaves
+      # it: quarantined and not executable.
+      - name: the README's Gatekeeper steps
+        run: |
+          set -x
+          mkdir -p ~/Downloads
+          cp app/snag ~/Downloads/snag-macos-aarch64
+          chmod -x ~/Downloads/snag-macos-aarch64
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" ~/Downloads/snag-macos-aarch64
+          spctl -a -vv -t exec ~/Downloads/snag-macos-aarch64 2>&1 || true
+          cd ~/Downloads
+          xattr -d com.apple.quarantine snag-macos-aarch64
+          chmod +x snag-macos-aarch64
+          ./snag-macos-aarch64 --version
+          xattr -l snag-macos-aarch64
+
       - name: first launch, no settings
         run: |
           touch app/portable.txt
