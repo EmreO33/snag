@@ -8,6 +8,16 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.7.1
+
+- **Videos some sites serve as a single avi, ogv or flv file no longer fail
+  at the very end.** archive.org is one such site. The download finished,
+  then Snag's last step, putting the cover image in, refused the format
+  and the whole job showed as failed. With the format left on auto, those
+  files now come out as mkv, which holds any video, cover image included.
+- **The README explains how to open Snag on a Mac** the first time, past
+  the block macOS puts on apps from outside the App Store.
+
 ## 1.7.0 - The Designer
 
 A coat of polish: the same black, monospace Snag, with the small things

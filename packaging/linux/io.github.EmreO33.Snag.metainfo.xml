@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.7.1" date="2026-11-30">
+      <description>
+        <p>Videos that a site serves as a single avi, ogv or flv file no
+          longer fail at the end: they are saved as mkv.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-11-29">
       <description>
         <p>A coat of polish: link previews appear as an outline while they

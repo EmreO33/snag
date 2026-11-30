@@ -9,7 +9,7 @@ on:
     inputs:
       tag:
         description: release to check
-        default: v1.7.0
+        default: latest
   push:
     branches: [macos-look]
 
@@ -17,13 +17,14 @@ jobs:
   look:
     runs-on: macos-latest
     env:
-      TAG: ${{ inputs.tag || 'v1.7.0' }}
+      TAG: ${{ inputs.tag || 'latest' }}
     steps:
       - name: download the release binary
         run: |
           set -x
           mkdir -p app shots
-          curl -fsSL -o app/snag "https://github.com/EmreO33/snag/releases/download/$TAG/snag-macos-aarch64"
+          if [ "$TAG" = latest ]; then base=latest/download; else base=download/$TAG; fi
+          curl -fsSL -o app/snag "https://github.com/EmreO33/snag/releases/$base/snag-macos-aarch64"
           chmod +x app/snag
           sw_vers
           system_profiler SPDisplaysDataType | sed -n 1,30p || true
