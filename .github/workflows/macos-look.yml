@@ -57,8 +57,9 @@ jobs:
 
       - name: snag installs yt-dlp and deno
         run: |
-          ./app/snag --install-ytdlp "$PWD/app/bin"
-          ls -la app/bin
+          # No folder given: the one a portable copy uses, data/bin.
+          ./app/snag --install-ytdlp
+          ls -la app/data/bin
 
       - name: settings, as setup would leave them
         run: |
@@ -67,7 +68,7 @@ jobs:
           {
             "setup_done": true,
             "processing": { "download_dir": "$PWD/dl" },
-            "advanced": { "ytdlp_path": "$PWD/app/bin/yt-dlp", "ffmpeg_path": "$(command -v ffmpeg)" },
+            "advanced": { "ytdlp_path": "$PWD/app/data/bin/yt-dlp", "ffmpeg_path": "$(command -v ffmpeg)" },
             "updater": { "check": "Never", "check_app": false }
           }
           EOF
@@ -89,20 +90,23 @@ jobs:
       - name: a real download
         run: |
           set +e
-          for url in "https://www.youtube.com/watch?v=jNQXAC9IVRw" "https://vimeo.com/1084537"; do
+          n=0
+          for url in "https://www.youtube.com/watch?v=jNQXAC9IVRw" "https://archive.org/details/BigBuckBunny_124" "https://www.dailymotion.com/video/x8ccwck"; do
+            n=$((n+1))
             echo "== $url"
-            ./app/snag --print-command "$url" | head -3
-            ./app/snag "$url" --download --view=queue > shots/download.log 2>&1 &
+            ./app/data/bin/yt-dlp --simulate --no-warnings "$url" 2>&1 | tail -2
+            ./app/snag "$url" --download --view=queue > shots/download-$n.log 2>&1 &
             pid=$!
-            sleep 6
-            screencapture -x shots/10-downloading.png
-            for i in $(seq 1 60); do
-              f=$(find dl -type f \( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' \) ! -name '*.part' | head -1)
+            sleep 8
+            screencapture -x shots/1$n-a-downloading.png
+            f=
+            for i in $(seq 1 80); do
+              f=$(find dl -type f \( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' -o -name '*.mov' \) ! -name '*.part' | head -1)
               [ -n "$f" ] && break
               sleep 3
             done
-            sleep 3
-            screencapture -x shots/11-after-download.png
+            sleep 4
+            screencapture -x shots/1$n-b-after.png
             kill $pid || true
             sleep 1
             if [ -n "$f" ]; then
@@ -116,7 +120,7 @@ jobs:
           ./app/snag --view=history > /dev/null 2>&1 &
           pid=$!
           sleep 7
-          screencapture -x shots/12-history-after.png
+          screencapture -x shots/20-history-after.png
           kill $pid || true
           exit 0
 
