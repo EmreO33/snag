@@ -247,6 +247,24 @@ fn takes_thumbnail(mode: Mode, s: &Settings) -> bool {
     }
 }
 
+/// What "auto" does with a file that arrived whole rather than merged.
+///
+/// `--merge-output-format` only applies when yt-dlp joins a video and an
+/// audio stream. Some sites (archive.org, for one) serve a single file in
+/// whatever they hold, avi or ogv or flv, and that would then reach
+/// `--embed-thumbnail`, which refuses those at the very end and fails a
+/// download that had finished. So anything but the usual containers is
+/// remuxed into mkv, which holds any codec. webm stays webm unless a
+/// thumbnail is going in, which webm cannot carry.
+fn auto_remux_rule(thumbnail: bool) -> String {
+    let keep = if thumbnail {
+        "mp4>mp4/m4v>mp4/mov>mov/mkv>mkv"
+    } else {
+        "mp4>mp4/m4v>mp4/mov>mov/mkv>mkv/webm>webm"
+    };
+    format!("{keep}/mkv")
+}
+
 /// Full argument vector for downloading `url` in `mode`.
 pub fn build_args(url: &str, mode: Mode, overrides: JobOverrides, s: &Settings) -> Vec<String> {
     let s = &for_this_download(&overrides, s);
@@ -320,9 +338,13 @@ pub fn build_args(url: &str, mode: Mode, overrides: JobOverrides, s: &Settings) 
         Mode::Auto => {
             push(&mut a, "--merge-output-format");
             a.push(s.video.container.resolve(s.video.codec).to_string());
+            push(&mut a, "--remux-video");
             if s.video.container != Container::Auto {
-                push(&mut a, "--remux-video");
                 a.push(s.video.container.resolve(s.video.codec).to_string());
+            } else {
+                a.push(auto_remux_rule(
+                    takes_thumbnail(mode, s) && s.metadata.embed_thumbnail,
+                ));
             }
         }
         Mode::Mute => {
@@ -564,6 +586,38 @@ mod tests {
             &s,
         );
         assert!(args.iter().any(|a| a == "--embed-thumbnail"));
+    }
+
+    #[test]
+    fn auto_turns_a_whole_file_snag_cannot_finish_into_mkv() {
+        use super::*;
+        // archive.org serves one avi, never merged; with a thumbnail asked
+        // for, yt-dlp would refuse it after the download had finished.
+        let mut s = Settings::default();
+        let args = build_args(
+            "https://example.test/v",
+            Mode::Auto,
+            JobOverrides::default(),
+            &s,
+        );
+        assert!(args.iter().any(|a| a == "--embed-thumbnail"));
+        assert_eq!(
+            after(&args, "--remux-video"),
+            Some("mp4>mp4/m4v>mp4/mov>mov/mkv>mkv/mkv")
+        );
+
+        // Without a thumbnail going in, a webm can stay a webm.
+        s.metadata.embed_thumbnail = false;
+        let args = build_args(
+            "https://example.test/v",
+            Mode::Auto,
+            JobOverrides::default(),
+            &s,
+        );
+        assert_eq!(
+            after(&args, "--remux-video"),
+            Some("mp4>mp4/m4v>mp4/mov>mov/mkv>mkv/webm>webm/mkv")
+        );
     }
 
     #[test]
