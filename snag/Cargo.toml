@@ -68,7 +68,7 @@ winit = { version = "0.30", default-features = false, features = ["x11"] }
 # Starting in the tray without the window flashing up first: two properties
 # the window manager reads before it shows a window. Both already in the tree
 # through winit.
-x11rb = { version = "0.13", default-features = false }
+x11rb = { version = "0.14", default-features = false }
 raw-window-handle = "0.6"
 
 # File dialogs. Win32 and Cocoa come for free; on Linux the backend is one of
