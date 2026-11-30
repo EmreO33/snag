@@ -1,0 +1,127 @@
+name: macos look
+
+# Nobody working on Snag has a Mac. This takes the released macOS binary the
+# way a user would get it, opens every screen on a GitHub macOS runner (which
+# has a real desktop session), screenshots each one, and runs a real
+# download, so there is at least something to look at.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release to check
+        default: v1.7.0
+  push:
+    branches: [macos-look]
+
+jobs:
+  look:
+    runs-on: macos-latest
+    env:
+      TAG: ${{ inputs.tag || 'v1.7.0' }}
+    steps:
+      - name: download the release binary
+        run: |
+          set -x
+          mkdir -p app shots
+          curl -fsSL -o app/snag "https://github.com/EmreO33/snag/releases/download/$TAG/snag-macos-aarch64"
+          chmod +x app/snag
+          sw_vers
+          system_profiler SPDisplaysDataType | sed -n 1,30p || true
+          file app/snag
+          ./app/snag --version
+
+      # What a user meets after downloading it in a browser, which marks the
+      # file as quarantined. Reported, not worked around.
+      - name: what Gatekeeper says
+        continue-on-error: true
+        run: |
+          set -x
+          codesign -dv app/snag 2>&1 || true
+          cp app/snag quarantined
+          xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" quarantined
+          spctl -a -vv -t exec quarantined 2>&1 || true
+          rm quarantined
+
+      - name: first launch, no settings
+        run: |
+          touch app/portable.txt
+          ./app/snag > shots/first-launch.log 2>&1 &
+          pid=$!
+          sleep 10
+          screencapture -x shots/01-first-launch.png
+          kill $pid || true
+          sleep 1
+
+      - name: ffmpeg the way a Mac user gets it
+        run: brew install ffmpeg >/dev/null 2>&1; ffmpeg -version | head -1
+
+      - name: snag installs yt-dlp and deno
+        run: |
+          ./app/snag --install-ytdlp "$PWD/app/bin"
+          ls -la app/bin
+
+      - name: settings, as setup would leave them
+        run: |
+          mkdir -p app/data dl
+          cat > app/data/settings.json <<EOF
+          {
+            "setup_done": true,
+            "processing": { "download_dir": "$PWD/dl" },
+            "advanced": { "ytdlp_path": "$PWD/app/bin/yt-dlp", "ffmpeg_path": "$(command -v ffmpeg)" },
+            "updater": { "check": "Never", "check_app": false }
+          }
+          EOF
+          cat app/data/settings.json
+
+      - name: every screen
+        run: |
+          n=2
+          for v in home queue remux history settings updates about; do
+            ./app/snag --view=$v > shots/$v.log 2>&1 &
+            pid=$!
+            sleep 7
+            screencapture -x "shots/0$n-$v.png"
+            kill $pid || true
+            sleep 1
+            n=$((n+1))
+          done
+
+      - name: a real download
+        run: |
+          set +e
+          for url in "https://www.youtube.com/watch?v=jNQXAC9IVRw" "https://vimeo.com/1084537"; do
+            echo "== $url"
+            ./app/snag --print-command "$url" | head -3
+            ./app/snag "$url" --download --view=queue > shots/download.log 2>&1 &
+            pid=$!
+            sleep 6
+            screencapture -x shots/10-downloading.png
+            for i in $(seq 1 60); do
+              f=$(find dl -type f \( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' \) ! -name '*.part' | head -1)
+              [ -n "$f" ] && break
+              sleep 3
+            done
+            sleep 3
+            screencapture -x shots/11-after-download.png
+            kill $pid || true
+            sleep 1
+            if [ -n "$f" ]; then
+              echo "got: $f"
+              ffprobe -v error -show_entries format=duration,format_name:stream=codec_name,width,height -of compact "$f" | tee shots/download-probe.txt
+              break
+            fi
+            echo "no file from $url"
+          done
+          ls -laR dl
+          ./app/snag --view=history > /dev/null 2>&1 &
+          pid=$!
+          sleep 7
+          screencapture -x shots/12-history-after.png
+          kill $pid || true
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-look
+          path: shots
