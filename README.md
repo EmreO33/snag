@@ -65,9 +65,18 @@ or a `.deb`, `.rpm`, Flatpak or AppImage from the **[releases page](https://gith
 </td>
 <td>
 
-`snag-macos-aarch64` from the **[releases page](https://github.com/EmreO33/snag/releases/latest)**
+`snag-macos-aarch64` from the **[releases page](https://github.com/EmreO33/snag/releases/latest)**, for Apple Silicon Macs.
 
-Builds, but nobody has run it yet.
+macOS blocks apps from outside the App Store that Apple hasn't checked, and a browser download loses the flag that lets a file run. So the first time, run this in Terminal:
+```bash
+cd ~/Downloads
+xattr -d com.apple.quarantine snag-macos-aarch64
+chmod +x snag-macos-aarch64
+./snag-macos-aarch64
+```
+After that, double-clicking it in Finder starts it (macOS opens a Terminal window alongside).
+
+Tested on macOS 26, but not yet by someone on their own Mac.
 
 </td>
 </tr>
