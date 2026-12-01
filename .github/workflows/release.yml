@@ -22,7 +22,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -56,7 +56,7 @@ jobs:
             -SkipBuild `
             -ExePath "snag/target/x86_64-pc-windows-msvc/release/snag.exe"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/*
@@ -65,7 +65,7 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -86,7 +86,7 @@ jobs:
       - name: stage the binary
         run: cp snag/target/aarch64-apple-darwin/release/snag snag-macos-aarch64
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snag-macos-aarch64
           path: snag-macos-aarch64
@@ -107,7 +107,7 @@ jobs:
             libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev \
             libxcb-xfixes0-dev libx11-dev libgl1-mesa-dev pkg-config
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: install rust
         run: |
@@ -144,7 +144,7 @@ jobs:
           ./dist/Snag-*-x86_64.AppImage --appimage-extract-and-run \
             --print-command "https://example.com/video" | head -3
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
@@ -167,7 +167,7 @@ jobs:
         image: ["fedora:latest", "opensuse/tumbleweed:latest"]
     container: ${{ matrix.image }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux
           path: dist
@@ -193,7 +193,7 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Built from this checkout rather than from the tag the manifest names,
       # so the job also works on a run that is not a release.
@@ -221,7 +221,7 @@ jobs:
           tag="${{ inputs.tag || github.ref_name }}"
           mv "Snag-$tag-x86_64.flatpak" "Snag-${tag#v}-x86_64.flatpak"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak
           path: Snag-*.flatpak
@@ -235,12 +235,12 @@ jobs:
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: snapcore/action-build@v1
         id: build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snap
           path: ${{ steps.build.outputs.snap }}
@@ -262,9 +262,9 @@ jobs:
     steps:
       # The notes come out of CHANGELOG.md in the repo, so the tree has to be
       # here alongside the artifacts.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: dist
@@ -313,7 +313,7 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: fill in the version and checksum
         id: pkgbuild
