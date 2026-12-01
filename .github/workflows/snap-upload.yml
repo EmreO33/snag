@@ -37,7 +37,7 @@ jobs:
           ls -la snag_*.snap
           echo "snap=$(ls snag_*_amd64.snap | head -1)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: ${{ inputs.rebuild }}
         with:
           ref: ${{ inputs.tag }}
