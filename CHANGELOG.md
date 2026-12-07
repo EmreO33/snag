@@ -8,6 +8,15 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.7.2
+
+Maintenance: the libraries Snag is built on are brought up to date. Nothing
+should look or behave differently.
+
+- The file picker, the icon decoder, the settings-folder lookup and a
+  number of smaller libraries moved to their current versions.
+- The build tooling on GitHub moved to current versions too.
+
 ## 1.7.1
 
 - **Videos some sites serve as a single avi, ogv or flv file no longer fail

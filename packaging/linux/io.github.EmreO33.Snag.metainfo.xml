@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.7.2" date="2026-12-07">
+      <description>
+        <p>Maintenance: the libraries Snag is built on are brought up to
+          date.</p>
+      </description>
+    </release>
     <release version="1.7.1" date="2026-11-30">
       <description>
         <p>Videos that a site serves as a single avi, ogv or flv file no
