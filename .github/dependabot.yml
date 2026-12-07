@@ -12,6 +12,12 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      # Snag talks to X11 through the x11rb that winit already brings, so
+      # its own copy has to stay on winit's version: a newer one builds a
+      # second copy into the binary. It moves when winit's does.
+      - dependency-name: x11rb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       # One pull request for every compatible update, rather than one each.
       compatible:

@@ -17,12 +17,12 @@ eframe = { version = "0.37", default-features = false, features = ["accesskit", 
 egui = { version = "0.37", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-directories = "5"
+directories = "6"
 arboard = "3"
 # socks-proxy, so a socks5:// proxy in settings works for Snag's own
 # requests as it does for yt-dlp's.
 ureq = { version = "2", features = ["json", "tls", "socks-proxy"] }
-png = "0.17"
+png = "0.18"
 # Deno arrives from its releases as a zip holding one binary. Deflate is the
 # only method those zips use, and reading is all Snag does, so only the
 # decompressor (no zopfli compressor).
@@ -75,7 +75,7 @@ raw-window-handle = "0.6"
 # the two features below, and rfd only pulls either in on Linux, so enabling
 # one elsewhere costs nothing.
 [dependencies.rfd]
-version = "0.15"
+version = "0.16"
 default-features = false
 
 [features]
