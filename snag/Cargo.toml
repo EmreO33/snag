@@ -1,6 +1,6 @@
 [package]
 name = "snag"
-version = "1.7.1"
+version = "1.7.2"
 edition = "2021"
 description = "Snag - a fast, native video downloader built on yt-dlp"
 authors = ["Snag"]
