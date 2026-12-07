@@ -13,9 +13,9 @@ const MARK_PNG: &[u8] = include_bytes!("../../assets/logo-mark.png");
 
 /// Decode a PNG into `(width, height, rgba)`.
 fn decode(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
-    let decoder = png::Decoder::new(bytes);
+    let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     let mut reader = decoder.read_info().ok()?;
-    let mut buf = vec![0; reader.output_buffer_size()];
+    let mut buf = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut buf).ok()?;
     buf.truncate(info.buffer_size());
 
