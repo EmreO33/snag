@@ -10,3 +10,4 @@ Categories=AudioVideo;Video;
 Keywords=video;download;youtube;yt-dlp;audio;convert;mp3;
 StartupWMClass=io.github.EmreO33.Snag
 StartupNotify=true
+MimeType=x-scheme-handler/snag;

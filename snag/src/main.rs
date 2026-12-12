@@ -8,6 +8,7 @@ mod filmstrip;
 mod history;
 mod icon;
 mod installer;
+mod instance;
 mod jobs;
 mod motion;
 mod net;
@@ -178,13 +179,35 @@ fn notify_test_and_exit() -> bool {
 /// go. This is also what a future "open with Snag" or notification click would
 /// use.
 fn startup_url() -> Option<String> {
-    std::env::args().skip(1).find(|a| util::looks_like_url(a))
+    std::env::args().skip(1).find_map(|a| {
+        if util::looks_like_url(&a) {
+            Some(a)
+        } else {
+            instance::link_from_snag_url(&a)
+        }
+    })
 }
 
 /// `snag <url> --download` starts it straight away rather than waiting to be
 /// told, which is what a browser integration or an "open with Snag" would want.
+///
+/// Never for a `snag://` link. Any web page can ask the browser to open one,
+/// so those only fill the box, and the download is still the user's click.
 fn startup_should_download() -> bool {
     std::env::args().any(|a| a == "--download")
+        && !std::env::args().any(|a| a.trim().starts_with("snag:"))
+}
+
+/// Should this launch hand itself to a Snag already running? Not when a
+/// screen or a preset was asked for by name: those are for scripts and
+/// tests, which mean this copy.
+fn hand_over_to_running() -> bool {
+    !std::env::args().any(|a| a.starts_with("--view=") || a.starts_with("--preset="))
+        && instance::hand_over(
+            startup_url(),
+            startup_should_download(),
+            !std::env::args().any(|a| a == "--tray"),
+        )
 }
 
 /// `snag --preset=<name>` starts with that saved preset in force, so a
@@ -270,6 +293,11 @@ fn main() -> eframe::Result<()> {
         return Ok(());
     }
 
+    // One Snag at a time: a link opened while Snag runs goes to that one.
+    if hand_over_to_running() {
+        return Ok(());
+    }
+
     // A previous self-update leaves the old binary beside us; it can only be
     // deleted once it is no longer the running process.
     selfupdate::clean_stale_binary();
@@ -323,6 +351,11 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(move |cc| {
             let mut app = app::SnagApp::new(cc, settings, load_warning);
+            // Only now, with a window that works: a launch that fails to
+            // draw and starts again with another renderer must not find its
+            // own earlier self in the way.
+            app.listen_for_later_launches(&cc.egui_ctx);
+            instance::claim_snag_links();
             // Before the link is queued, so the download is shaped by it.
             if let Some(name) = startup_preset() {
                 if !app.apply_preset_named(&name) {
