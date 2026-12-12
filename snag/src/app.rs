@@ -1894,10 +1894,15 @@ impl SnagApp {
             }
             if self.view != View::Setup {
                 if let Some(url) = arrival.url {
-                    self.url_input = url;
-                    self.view = View::Home;
                     if arrival.download {
-                        self.enqueue_current();
+                        // Straight in, shaped by the settings, the way a
+                        // copied link is with auto-download on. The box and
+                        // whatever is half-chosen in it are left alone.
+                        self.queue_url(url);
+                        self.view = View::Queue;
+                    } else {
+                        self.url_input = url;
+                        self.view = View::Home;
                     }
                 }
             }

@@ -87,6 +87,14 @@ Root: HKA; Subkey: "Software\Classes\snag"; ValueType: string; ValueName: ""; Va
 Root: HKA; Subkey: "Software\Classes\snag"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\snag\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
 Root: HKA; Subkey: "Software\Classes\snag\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+; The browsers' entries for the Download with Snag extension. Snag writes
+; them itself when it starts (see native.rs); an uninstall takes them away.
+Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Chromium\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Vivaldi\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Mozilla\NativeMessagingHosts\io.github.emreo33.snag"; Flags: uninsdeletekey dontcreatekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

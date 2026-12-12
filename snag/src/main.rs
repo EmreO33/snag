@@ -11,6 +11,7 @@ mod installer;
 mod instance;
 mod jobs;
 mod motion;
+mod native;
 mod net;
 mod notify;
 mod probe;
@@ -282,6 +283,12 @@ fn attach_console() {
 }
 
 fn main() -> eframe::Result<()> {
+    // The browser starting Snag's helper for the extension: answer it and
+    // go, before anything that touches the window, the console or stdout.
+    if native::is_host_launch() {
+        native::run_host();
+        return Ok(());
+    }
     attach_console();
     // Before any window exists, so the taskbar files Snag's under its pin.
     notify::claim_app_id();
@@ -356,6 +363,7 @@ fn main() -> eframe::Result<()> {
             // own earlier self in the way.
             app.listen_for_later_launches(&cc.egui_ctx);
             instance::claim_snag_links();
+            native::register();
             // Before the link is queued, so the download is shaped by it.
             if let Some(name) = startup_preset() {
                 if !app.apply_preset_named(&name) {
