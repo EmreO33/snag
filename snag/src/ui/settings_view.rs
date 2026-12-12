@@ -622,6 +622,36 @@ fn processing(app: &mut SnagApp, ui: &mut egui::Ui) -> bool {
     changed |= theme::toggle_row(
         ui,
         &p,
+        "skip videos already downloaded",
+        "remembers every video snag downloads from now on, even after you move or delete the file. downloading a playlist again then only gets the new ones.",
+        &mut app.settings.processing.skip_downloaded,
+    );
+    let archive = crate::settings::Settings::download_archive();
+    let remembered = std::fs::read_to_string(&archive)
+        .map(|t| t.lines().filter(|l| !l.trim().is_empty()).count())
+        .unwrap_or(0);
+    if remembered > 0 {
+        ui.horizontal(|ui| {
+            let what = if remembered == 1 {
+                "1 video remembered".to_string()
+            } else {
+                format!("{remembered} videos remembered")
+            };
+            ui.label(egui::RichText::new(what).size(12.0).color(p.dim));
+            if theme::pill(ui, &p, "forget them", false, true)
+                .on_hover_text("empties the list, so every video can be downloaded again")
+                .clicked()
+            {
+                match std::fs::remove_file(&archive) {
+                    Ok(()) => app.toast("the list of downloaded videos is empty", false),
+                    Err(e) => app.toast(format!("could not empty the list: {e}"), true),
+                }
+            }
+        });
+    }
+    changed |= theme::toggle_row(
+        ui,
+        &p,
         "keep the source file after remuxing",
         "off deletes the input once a remux finishes successfully.",
         &mut app.settings.processing.keep_source_after_remux,

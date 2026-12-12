@@ -927,6 +927,8 @@ impl SnagApp {
                 // job, taken when it was queued.
                 let mut settings = self.settings.clone();
                 job.mode = settings.apply_preset(&job.shape);
+                job.used_archive =
+                    settings.processing.skip_downloaded && !job.overrides.download_again;
                 crate::jobs::spawn(
                     job.id,
                     job.url.clone(),
@@ -970,13 +972,18 @@ impl SnagApp {
                 }
                 JobEvent::State(id, st) => {
                     let mut finished_ok = None;
+                    let mut already_had = None;
                     let mut failed = None;
                     if let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) {
                         match &st {
                             JobState::Done => {
                                 j.downloaded = j.total.max(j.downloaded);
                                 j.speed = 0.0;
-                                finished_ok = Some(j.display_name());
+                                if j.used_archive && j.saved_files == 0 {
+                                    already_had = Some(j.display_name());
+                                } else {
+                                    finished_ok = Some(j.display_name());
+                                }
                             }
                             JobState::Failed(_) => failed = Some(j.display_name()),
                             _ => {}
@@ -988,6 +995,11 @@ impl SnagApp {
                         self.toast(format!("saved {short}"), false);
                         self.record_in_history(id);
                         self.notify_away("Download finished", &name);
+                    }
+                    if let Some(name) = already_had {
+                        let short: String = name.chars().take(48).collect();
+                        self.toast(format!("already downloaded, skipped {short}"), false);
+                        self.notify_away("Already downloaded", &name);
                     }
                     if let Some(name) = failed {
                         self.notify_away("Download failed", &name);
@@ -1004,6 +1016,7 @@ impl SnagApp {
                 JobEvent::File(id, path) => {
                     if let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) {
                         j.file = Some(path);
+                        j.saved_files += 1;
                     }
                 }
             }

@@ -299,6 +299,10 @@ pub fn build_args(url: &str, mode: Mode, overrides: JobOverrides, s: &Settings) 
     } else {
         push(&mut a, "--no-overwrites");
     }
+    if s.processing.skip_downloaded && !overrides.download_again {
+        push(&mut a, "--download-archive");
+        a.push(Settings::download_archive().display().to_string());
+    }
     // An explicit choice for this download beats the global preference.
     if let Some(items) = overrides
         .playlist_items
@@ -586,6 +590,28 @@ mod tests {
             &s,
         );
         assert!(args.iter().any(|a| a == "--embed-thumbnail"));
+    }
+
+    #[test]
+    fn the_list_of_downloaded_videos_is_used_only_when_asked() {
+        use super::*;
+        let url = "https://example.test/v";
+        let mut s = Settings::default();
+        let args = build_args(url, Mode::Auto, JobOverrides::default(), &s);
+        assert!(!args.iter().any(|a| a == "--download-archive"));
+
+        s.processing.skip_downloaded = true;
+        let args = build_args(url, Mode::Auto, JobOverrides::default(), &s);
+        let list = after(&args, "--download-archive").expect("the list is passed");
+        assert!(list.ends_with("downloaded.txt"));
+
+        // "download again" gets it whatever the list says.
+        let again = JobOverrides {
+            download_again: true,
+            ..Default::default()
+        };
+        let args = build_args(url, Mode::Auto, again, &s);
+        assert!(!args.iter().any(|a| a == "--download-archive"));
     }
 
     #[test]

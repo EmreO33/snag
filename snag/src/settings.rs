@@ -433,6 +433,10 @@ pub struct ProcessingSettings {
     pub output_template: String,
     pub restrict_filenames: bool,
     pub overwrite_existing: bool,
+    /// Keep a list of every video Snag downloads, and skip the ones already
+    /// on it. Off by default: it changes what pasting a link does, so it has
+    /// to be asked for.
+    pub skip_downloaded: bool,
     pub keep_source_after_remux: bool,
     pub max_concurrent_jobs: usize,
     pub concurrent_fragments: u32,
@@ -448,6 +452,7 @@ impl Default for ProcessingSettings {
             output_template: "%(title)s.%(ext)s".into(),
             restrict_filenames: false,
             overwrite_existing: false,
+            skip_downloaded: false,
             keep_source_after_remux: true,
             max_concurrent_jobs: 2,
             concurrent_fragments: 4,
@@ -655,6 +660,11 @@ impl Settings {
 
     pub fn config_dir() -> PathBuf {
         crate::bootstrap::config_dir()
+    }
+
+    /// yt-dlp's list of what has been downloaded, one "site id" per line.
+    pub fn download_archive() -> PathBuf {
+        Self::config_dir().join("downloaded.txt")
     }
 
     pub fn config_path() -> PathBuf {
