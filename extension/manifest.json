@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Download with Snag",
   "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmGgMs3lPtqmofhA0YgOaBSrd8hTLco3Hx7HL5ttVWlD/Is/KXjF0Qzkf1sUCYMm1Es7rqNPr7Sp9nxirMWbyEQAT0QX0LiO5E0So2YB/X3S2FWq7TblFqO0Um5OzGQkm53ssse/KQKJrsBkyUBYFnwnw+JmcqFNBBxsm6DgW+NIZev2kPTl/oxkmqs8fJlQlqvHMq5UuWGOVBHESUSB5JX3SKgwCw4c7HFV+63RWewLpm0wrp+L0OmiizCqw2QySdELTYYFEl9hukEEtGI6RDCjtzG8MB5k9T2Z+Pkhny4VXSiZfcFCG0CAqMj1w4lZY2DBp/QIClzxyuGJrf11Y5QIDAQAB",
   "description": "Send the video you are watching to Snag, the desktop downloader built on yt-dlp.",
   "homepage_url": "https://github.com/EmreO33/snag",
   "icons": {
@@ -17,17 +18,25 @@
       "32": "icons/icon-32.png"
     }
   },
-  "permissions": ["activeTab", "contextMenus"],
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "nativeMessaging"
+  ],
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
   "browser_specific_settings": {
     "gecko": {
       "id": "download-with-snag@emreo33.github.io",
       "strict_min_version": "121.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
   }

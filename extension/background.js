@@ -1,16 +1,15 @@
 // Download with Snag.
 //
-// The whole extension is one move: turn a web address into a snag:// link
-// and open it. The operating system hands that to Snag, which comes forward
-// with the address in its box. Nothing is sent anywhere else, nothing is
-// stored, and the extension never reads the page itself.
+// The whole extension is one move: hand the address of the page (or link,
+// or video) to Snag, which downloads it. It goes through native messaging,
+// the browser's own channel to a desktop app: the browser starts Snag's
+// helper, which passes the address to the Snag already running or starts
+// one. Only this extension may use that channel; web pages cannot. Nothing
+// is sent anywhere else, nothing is stored, and the page is never read.
 
+const HOST = "io.github.emreo33.snag";
 const MENU_PAGE = "snag-page";
 const MENU_LINK = "snag-link";
-
-function snagLink(address) {
-  return "snag://download?url=" + encodeURIComponent(address);
-}
 
 // Only web pages. A blob: or data: address (what a video element often
 // plays) means nothing outside this tab, so the page's own address is used.
@@ -18,13 +17,32 @@ function isWeb(address) {
   return typeof address === "string" && /^https?:\/\//i.test(address);
 }
 
+function flag(tab, text, title) {
+  const where = tab && tab.id !== undefined ? { tabId: tab.id } : {};
+  chrome.action.setBadgeBackgroundColor({ ...where, color: text === "!" ? "#c0392b" : "#2e7d32" });
+  chrome.action.setBadgeText({ ...where, text });
+  chrome.action.setTitle({ ...where, title });
+  setTimeout(() => {
+    chrome.action.setBadgeText({ ...where, text: "" });
+    chrome.action.setTitle({ ...where, title: "Download with Snag" });
+  }, 4000);
+}
+
 function sendToSnag(address, tab) {
-  if (!isWeb(address) || !tab || tab.id === undefined) {
+  if (!isWeb(address)) {
+    flag(tab, "!", "Snag can only download web addresses (http or https).");
     return;
   }
-  // Opening the link in the same tab leaves the page where it is: the
-  // browser asks once whether to open Snag, and the tab stays put.
-  chrome.tabs.update(tab.id, { url: snagLink(address) });
+  chrome.runtime.sendNativeMessage(HOST, { url: address, download: true }, (reply) => {
+    if (chrome.runtime.lastError || !reply || !reply.ok) {
+      const why =
+        (reply && reply.error) ||
+        "Snag did not answer. Install Snag 1.8 or later and open it once, then try again.";
+      flag(tab, "!", why);
+      return;
+    }
+    flag(tab, "ok", "Sent to Snag.");
+  });
 }
 
 function makeMenus() {
