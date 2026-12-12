@@ -1,6 +1,6 @@
 # Snag privacy policy
 
-Last updated: 14 November 2026. Applies to Snag 1.5.10 and later, on every platform it is offered for.
+Last updated: 12 December 2026. Applies to Snag 1.5.10 and later, on every platform it is offered for.
 
 Snag is a desktop app that downloads video and audio using [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org). It is made by one developer, EmreO33, and published at <https://github.com/EmreO33/snag>.
 
@@ -17,6 +17,7 @@ Snag is a desktop app that downloads video and audio using [yt-dlp](https://gith
 | Settings (`settings.json`) | Your choices in Snag: download folder, formats, network options, and for YouTube sign-in, *which* browser to borrow a session from or the *path* to a `cookies.txt` file. Never the cookies themselves. | You change or delete them |
 | Download history (`history.json`) | For each finished download: the link, the title, the mode, where the file was saved, its size and when it finished. | The 500 most recent are kept; older ones drop off. **clear history** on the history screen deletes it all |
 | Queue (`queue.json`) | Downloads that had not finished when Snag closed: the link, the title and the settings to use, so they can carry on next time. | The download finishes, fails, or you remove it |
+| Downloaded videos (`downloaded.txt`) | Only if you turn on **skip videos already downloaded**: the site and video ID of each video Snag downloads (for example `youtube jNQXAC9IVRw`), so it can skip them next time. | **forget them** in settings empties it, or turn the setting off |
 | yt-dlp and Deno | Copies of these tools, downloaded by Snag so it can work. | You delete them or uninstall |
 
 The job logs shown in the queue (yt-dlp's own output) are kept in memory only and are gone when Snag closes.
