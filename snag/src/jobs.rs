@@ -101,6 +101,11 @@ pub struct Job {
     pub speed: f64,
     pub eta: f64,
     pub file: Option<PathBuf>,
+    /// How many files this run saved. A playlist saves several.
+    pub saved_files: usize,
+    /// This run checked the list of downloaded videos, so a run that saved
+    /// nothing means everything was already there.
+    pub used_archive: bool,
     pub log: Vec<String>,
     pub show_log: bool,
     /// Shared with the worker so cancel can kill the child process.
@@ -123,6 +128,8 @@ pub struct JobOverrides {
     pub container: Option<Container>,
     /// Convert this download's audio to this, whatever the settings say.
     pub audio_format: Option<AudioFormat>,
+    /// Download it even if the list of downloaded videos says it was had.
+    pub download_again: bool,
 }
 
 impl JobOverrides {
@@ -173,6 +180,8 @@ impl Job {
             speed: 0.0,
             eta: -1.0,
             file: None,
+            saved_files: 0,
+            used_archive: false,
             log: Vec::new(),
             show_log: false,
             child: Arc::new(Mutex::new(None)),
@@ -189,7 +198,16 @@ impl Job {
         self.speed = 0.0;
         self.eta = -1.0;
         self.file = None;
+        self.saved_files = 0;
+        self.used_archive = false;
         self.log.clear();
+    }
+
+    /// Finished without saving anything because it had all been downloaded
+    /// before. yt-dlp says nothing when it skips one, so this is read from
+    /// the outcome: a success with no file.
+    pub fn already_had(&self) -> bool {
+        self.state == JobState::Done && self.used_archive && self.saved_files == 0
     }
 
     pub fn fraction(&self) -> f32 {

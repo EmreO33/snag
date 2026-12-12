@@ -147,6 +147,13 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
             }
             Action::Retry(id) => {
                 if let Some(j) = app.jobs.iter_mut().find(|j| j.id == id) {
+                    // Starting a finished download over is asking for it
+                    // again, so the list of downloaded videos must not
+                    // skip it. A failed one keeps the list: on a playlist,
+                    // that is what saves redoing the items that worked.
+                    if j.state == JobState::Done {
+                        j.overrides.download_again = true;
+                    }
                     j.restart();
                 }
             }
@@ -218,7 +225,11 @@ fn job_card(
                     }
                     JobState::Queued | JobState::Cancelled => theme::Tone::Neutral,
                 };
-                theme::badge(ui, p, job.state.label(), tone);
+                if job.already_had() {
+                    theme::badge(ui, p, "already downloaded", theme::Tone::Neutral);
+                } else {
+                    theme::badge(ui, p, job.state.label(), tone);
+                }
                 // The format too, when this one was told to be different.
                 let kind = match job.overrides.format_label(job.mode) {
                     Some(format) => format!("{}, {format}", job.mode.label()),
@@ -281,9 +292,17 @@ fn job_card(
                 if !job.state.is_terminal() && theme::pill(ui, p, "cancel", false, true).clicked() {
                     actions.push(Action::Cancel(job.id));
                 }
+                let (again, again_hint) = if job.already_had() {
+                    (
+                        "download again",
+                        "it is on the list of downloaded videos. this downloads it anyway",
+                    )
+                } else {
+                    ("retry", "start this download over")
+                };
                 if job.state.is_terminal()
-                    && theme::pill(ui, p, "retry", false, true)
-                        .on_hover_text("start this download over")
+                    && theme::pill(ui, p, again, false, true)
+                        .on_hover_text(again_hint)
                         .clicked()
                 {
                     actions.push(Action::Retry(job.id));
