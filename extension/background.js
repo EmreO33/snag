@@ -35,9 +35,10 @@ function sendToSnag(address, tab) {
   }
   chrome.runtime.sendNativeMessage(HOST, { url: address, download: true }, (reply) => {
     if (chrome.runtime.lastError || !reply || !reply.ok) {
+      const lastError = chrome.runtime.lastError && chrome.runtime.lastError.message;
       const why =
         (reply && reply.error) ||
-        "Snag did not answer. Install Snag 1.8 or later and open it once, then try again.";
+        "Snag did not answer (" + (lastError || "no reply") + "). Install Snag 1.8 or later and open it once, then try again.";
       flag(tab, "!", why);
       return;
     }
