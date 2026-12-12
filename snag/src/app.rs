@@ -333,6 +333,8 @@ pub struct SnagApp {
     clip_restore: Arc<AtomicBool>,
     clip_notify: Arc<AtomicBool>,
     clip_rx: Receiver<crate::clipboard::Found>,
+    /// Links from later launches, handed over through `instance`.
+    arrival_rx: Option<Receiver<crate::instance::Arrival>>,
     clip_tx: Sender<crate::clipboard::Found>,
     /// A link the user copied, waiting to be accepted or dismissed.
     pub offered_link: Option<String>,
@@ -467,6 +469,7 @@ impl SnagApp {
             clip_restore: Arc::new(AtomicBool::new(false)),
             clip_notify: Arc::new(AtomicBool::new(true)),
             clip_rx,
+            arrival_rx: None,
             clip_tx,
             offered_link: None,
             jobs: restored,
@@ -1867,6 +1870,42 @@ impl SnagApp {
         }
     }
 
+    /// Open the door for later launches. See `instance`.
+    pub fn listen_for_later_launches(&mut self, ctx: &egui::Context) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let wake = Self::repainter(ctx);
+        crate::instance::listen(move |arrival| {
+            let _ = tx.send(arrival);
+            wake();
+        });
+        self.arrival_rx = Some(rx);
+    }
+
+    /// A later launch handed its link over: fill the box and come forward,
+    /// as if this Snag had been started with it.
+    fn drain_arrivals(&mut self, ctx: &egui::Context) {
+        let Some(rx) = &self.arrival_rx else {
+            return;
+        };
+        let arrivals: Vec<_> = rx.try_iter().collect();
+        for arrival in arrivals {
+            if !arrival.show {
+                continue;
+            }
+            if self.view != View::Setup {
+                if let Some(url) = arrival.url {
+                    self.url_input = url;
+                    self.view = View::Home;
+                    if arrival.download {
+                        self.enqueue_current();
+                    }
+                }
+            }
+            self.show_window(ctx);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+    }
+
     fn drain_clipboard(&mut self, ctx: &egui::Context) {
         while let Ok(found) = self.clip_rx.try_recv() {
             // Never nag about something already queued or already offered.
@@ -2093,6 +2132,7 @@ impl eframe::App for SnagApp {
         self.track_window(ctx);
         self.handle_tray(ctx);
         self.drain_clipboard(ctx);
+        self.drain_arrivals(ctx);
         self.handle_shortcuts(ctx);
         self.handle_pending_quit(ctx);
         self.handle_close_request(ctx);
@@ -2173,6 +2213,7 @@ impl eframe::App for SnagApp {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::instance::closing();
         for job in self.jobs.iter_mut() {
             if job.state.is_active() {
                 job.cancel();

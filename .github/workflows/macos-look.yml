@@ -115,18 +115,12 @@ jobs:
           ./app/snag --view=remux > shots/picker.log 2>&1 &
           pid=$!
           sleep 7
-          # Through the accessibility tree first (Snag exposes its buttons
-          # there), then by position from the remux screenshot.
-          osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$pid"') to click (first button of entire contents of window 1 whose name is "choose file")' 2>&1 \
-            || osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$pid"') to get entire contents of window 1' 2>&1 | head -c 2000 \
-            ; true
+          # By position, from the remux screenshot: egui's buttons are not
+          # reachable by name through System Events.
+          cliclick c:896,188
           sleep 3
-          screencapture -x shots/30-picker-ax.png
-          if ! osascript -e 'tell application "System Events" to get name of every window of (first process whose unix id is '"$pid"')' 2>&1 | grep -qi open; then
-            cliclick c:896,188 || true
-            sleep 3
-          fi
           screencapture -x shots/31-picker-open.png
+          # "Open, Snag" here means the panel came up.
           osascript -e 'tell application "System Events" to get name of every window of (first process whose unix id is '"$pid"')' 2>&1 || true
           osascript -e 'tell application "System Events" to key code 53' 2>&1 || cliclick kp:esc || true
           sleep 3

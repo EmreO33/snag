@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Download with Snag",
+  "version": "1.0.0",
+  "description": "Send the video you are watching to Snag, the desktop downloader built on yt-dlp.",
+  "homepage_url": "https://github.com/EmreO33/snag",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Download with Snag",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "permissions": ["activeTab", "contextMenus"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "download-with-snag@emreo33.github.io",
+      "strict_min_version": "121.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}

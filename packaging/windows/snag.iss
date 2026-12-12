@@ -80,6 +80,13 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 ; Snag 1.3.7 wrote this key believing it registered notifications. It did
 ; not, and later versions do not write it, but an uninstall clears it.
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelID}"; Flags: uninsdeletekey dontcreatekey
+; snag:// links, which is how the browser extension hands a page to Snag.
+; HKA is the current user for a per-user install and the machine for a
+; machine-wide one.
+Root: HKA; Subkey: "Software\Classes\snag"; ValueType: string; ValueName: ""; ValueData: "URL:Snag"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\snag"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\snag\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
+Root: HKA; Subkey: "Software\Classes\snag\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
