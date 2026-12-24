@@ -8,6 +8,24 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.8.0
+
+- **Download with Snag, a browser extension.** Press its button on a
+  video's page, or right-click a page or a link, and Snag starts the
+  download, opening first if it was closed. It works the way other download
+  managers do, through a channel no web page can reach. It is not in the
+  extension stores yet; the README says how to add it by hand. The snap and
+  Flatpak versions of Snag cannot be reached by it.
+- **Skip videos already downloaded**, a new switch under settings > local
+  processing. Snag remembers what it downloads from then on, even after
+  you move or delete the file, so running a playlist again gets only the
+  new videos. Off unless you turn it on, "download again" gets a skipped
+  one anyway, and "forget them" empties the list.
+- **Opening Snag while it is running brings that one forward** instead of
+  starting a second copy.
+- `snag://` links open in Snag with the link filled in, on Windows and
+  Linux.
+
 ## 1.7.2
 
 Maintenance: the libraries Snag is built on are brought up to date. Nothing

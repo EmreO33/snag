@@ -3675,7 +3675,7 @@ dependencies = [
 
 [[package]]
 name = "snag"
-version = "1.7.2"
+version = "1.8.0"
 dependencies = [
  "arboard",
  "directories",
