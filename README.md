@@ -145,11 +145,30 @@ Any copy of Snag is portable when a file named `portable.txt` sits next to it (t
 - **Presets.** Save the setup you keep using and apply it in one click.
 - **Lives in the tray.** Close it and it keeps running; copy a link anywhere and it offers to download it, or just does. Can start when you log in. On Linux it needs a desktop with a tray: KDE, Cinnamon, XFCE and Ubuntu have one, plain GNOME gets one from the AppIndicator extension.
 - **Notifications** when a download finishes or fails while Snag is out of sight.
+- **Skips what you already have.** Turn it on and Snag remembers every video it downloads, so running a playlist again gets only the new ones.
+- **A browser button.** The Download with Snag extension sends the page you are on straight to Snag.
 - **YouTube sign-in** for age-restricted and members-only videos, borrowed from your browser, never a password.
 - **Keeps itself working.** Sites change and yt-dlp follows; Snag keeps yt-dlp current and updates itself.
 - **Plain language everywhere,** readable by screen readers, in dark, dim or light with six accents.
 
 When a download fails, Snag says why in words (age-gated, private, blocked in your country, rate limited) and what to do about it, with yt-dlp's own message underneath.
+
+<details>
+<summary><b>The browser extension</b></summary>
+
+<br>
+
+Download with Snag puts a button in the browser's toolbar and an entry in the right-click menu. Press it on a video's page and Snag starts the download with your usual settings, opening first if it was closed.
+
+It is not in the extension stores yet. To add it by hand in Brave, Chrome or Edge:
+
+1. Open Snag 1.8 or later once, so it can introduce itself to your browser.
+2. Download this repository (**Code → Download ZIP**) and unpack it somewhere it can stay.
+3. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`), turn on **Developer mode**, press **Load unpacked** and pick the `extension` folder.
+
+The extension only sees a page's address, only when you press its button or menu entry, and passes it to Snag on your computer and nowhere else. It cannot reach the snap or Flatpak version of Snag, which are closed off from the browser.
+
+</details>
 
 <details>
 <summary><b>YouTube sign-in: how it works, and the risks</b></summary>
@@ -176,7 +195,7 @@ Worth knowing first: downloading from YouTube is against YouTube's terms whether
 | video | quality up to 8K; h264, av1 or vp9; mp4, webm, mkv or mov; h265; frame rate cap |
 | audio | best, mp3, m4a, ogg, opus, flac or wav; bitrate; loudness normalisation; dub language |
 | metadata | embed metadata, thumbnail, chapters, subtitles; subtitle files; SponsorBlock; keep upload dates |
-| local processing | download folder, file name template, overwrites, downloads at once, hardware encoding for clips |
+| local processing | download folder, file name template, overwrites, skipping videos already downloaded, downloads at once, hardware encoding for clips |
 | background | tray, start at login, clipboard watching, notifications |
 | network | proxy, speed limit, retries, timeouts, user agent |
 | youtube | browser session or cookies.txt, and check sign-in |
@@ -258,8 +277,11 @@ snag/src/
   tray.rs        the tray icon and its menu
   window.rs      hiding and restoring the window for the tray
   clipboard.rs   watching for copied links
+  instance.rs    one Snag at a time, and snag:// links
+  native.rs      talking to the browser extension
   notify.rs      desktop notifications
 
+extension/       the Download with Snag browser extension
 packaging/
   windows/       the Inno Setup installer
   portable/      what ships in the portable zip

@@ -96,6 +96,14 @@
   </keywords>
 
   <releases>
+    <release version="1.8.0" date="2026-12-24">
+      <description>
+        <p>Snag can skip videos it has already downloaded, so running a
+          playlist again gets only the new ones. Opening Snag while it is
+          running brings that one forward, and a browser extension can send
+          it the page you are on.</p>
+      </description>
+    </release>
     <release version="1.7.2" date="2026-12-07">
       <description>
         <p>Maintenance: the libraries Snag is built on are brought up to
