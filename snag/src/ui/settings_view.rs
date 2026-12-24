@@ -119,6 +119,14 @@ fn appearance(app: &mut SnagApp, ui: &mut egui::Ui) -> bool {
         &mut app.settings.appearance.animations,
     );
 
+    changed |= theme::toggle_row(
+        ui,
+        &p,
+        "holiday snow",
+        "a little snow on the save screen and a hat on the logo, from 20 december to 2 january. needs animations on.",
+        &mut app.settings.appearance.holiday_snow,
+    );
+
     changed
 }
 

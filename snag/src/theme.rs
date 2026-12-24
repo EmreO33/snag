@@ -630,6 +630,7 @@ pub fn logo(ui: &mut Ui, p: &Palette, size: f32, texture: Option<&egui::TextureH
         Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
         p.text,
     );
+    crate::festive::hat(ui.painter(), p, rect);
 }
 
 /// What a page shows when it has nothing to list: the mark in faint grey,

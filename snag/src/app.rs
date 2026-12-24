@@ -515,6 +515,7 @@ impl SnagApp {
         // switch has to be set here too: sync_theme only runs when the
         // appearance changes, and at launch it has not.
         crate::motion::set_enabled(app.settings.appearance.animations);
+        crate::festive::set_wanted(app.settings.appearance.holiday_snow);
 
         // Started at login, Snag can be up before the desktop's panel is,
         // and on Linux there is then no tray to join yet. Keep trying for a
@@ -2096,6 +2097,7 @@ impl SnagApp {
             );
             theme::apply(ctx, &self.palette, self.settings.appearance.ui_scale);
             crate::motion::set_enabled(self.settings.appearance.animations);
+            crate::festive::set_wanted(self.settings.appearance.holiday_snow);
             self.applied_appearance = self.settings.appearance.clone();
         }
     }
