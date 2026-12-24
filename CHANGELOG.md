@@ -8,7 +8,7 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
-## 1.8.0
+## 1.8.0 - The Lazy Update
 
 - **Download with Snag, a browser extension.** Press its button on a
   video's page, or right-click a page or a link, and Snag starts the
