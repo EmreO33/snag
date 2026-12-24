@@ -116,7 +116,7 @@ pub fn hat(painter: &egui::Painter, p: &Palette, logo: Rect) {
     // Right along the edge the hat sits on, and up away from it.
     let along = Vec2::angled(-21.5_f32.to_radians());
     let up = Vec2::new(along.y, -along.x);
-    let at = |x: f32, y: f32| -> Pos2 { seat + (along * x + up * y) * size };
+    let at = |x: f32, y: f32| -> Pos2 { seat + (along * x + up * y) * size * 1.12 };
 
     let red = Color32::from_rgb(0xd9, 0x3a, 0x3a);
     let shade = Color32::from_rgb(0xa8, 0x26, 0x2b);
@@ -133,7 +133,13 @@ pub fn hat(painter: &egui::Painter, p: &Palette, logo: Rect) {
     };
     // The tip, folded over to the left, then the body in front of it.
     piece(
-        vec![at(0.05, 0.27), at(-0.08, 0.27), at(-0.27, 0.13)],
+        vec![
+            at(0.0, 0.26),
+            at(-0.09, 0.14),
+            at(-0.25, 0.05),
+            at(-0.30, 0.12),
+            at(-0.10, 0.28),
+        ],
         shade,
     );
     piece(
@@ -156,7 +162,7 @@ pub fn hat(painter: &egui::Painter, p: &Palette, logo: Rect) {
         ],
         fur,
     );
-    painter.circle(at(-0.27, 0.13), size * 0.055, fur, edge);
+    painter.circle(at(-0.28, 0.08), size * 0.065, fur, edge);
 }
 
 #[cfg(test)]
