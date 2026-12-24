@@ -1,6 +1,6 @@
 # Snag privacy policy
 
-Last updated: 12 December 2026. Applies to Snag 1.5.10 and later, on every platform it is offered for.
+Last updated: 24 December 2026. Applies to Snag 1.5.10 and later, on every platform it is offered for.
 
 Snag is a desktop app that downloads video and audio using [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org). It is made by one developer, EmreO33, and published at <https://github.com/EmreO33/snag>.
 
@@ -17,7 +17,9 @@ Snag is a desktop app that downloads video and audio using [yt-dlp](https://gith
 | Settings (`settings.json`) | Your choices in Snag: download folder, formats, network options, and for YouTube sign-in, *which* browser to borrow a session from or the *path* to a `cookies.txt` file. Never the cookies themselves. | You change or delete them |
 | Download history (`history.json`) | For each finished download: the link, the title, the mode, where the file was saved, its size and when it finished. | The 500 most recent are kept; older ones drop off. **clear history** on the history screen deletes it all |
 | Queue (`queue.json`) | Downloads that had not finished when Snag closed: the link, the title and the settings to use, so they can carry on next time. | The download finishes, fails, or you remove it |
-| Downloaded videos (`downloaded.txt`) | Only if you turn on **skip videos already downloaded**: the site and video ID of each video Snag downloads (for example `youtube jNQXAC9IVRw`), so it can skip them next time. | **forget them** in settings empties it, or turn the setting off |
+| Downloaded videos (`downloaded.txt`) | Only if you turn on **skip videos already downloaded**: the site and video ID of each video Snag downloads (for example `youtube jNQXAC9IVRw`), so it can skip them next time. | **forget them** in settings empties it. Turning the setting off keeps the list but stops using it. |
+| Running copy (`instance.json`) | A local port number and a random key, so a second launch can hand its link to the Snag already open. Nothing about you. | Replaced each time Snag starts |
+| Browser connection (`native-messaging` folder, or your browser's own folder on Linux and macOS; on Windows also an entry per browser in the registry) | Where Snag is on your computer and which extension may start it. Nothing about you. | You delete it. On Windows, uninstalling Snag removes the registry entries |
 | yt-dlp and Deno | Copies of these tools, downloaded by Snag so it can work. | You delete them or uninstall |
 
 The job logs shown in the queue (yt-dlp's own output) are kept in memory only and are gone when Snag closes.
@@ -35,6 +37,10 @@ Snag sends nothing to the developer or to any other party.
 ## YouTube sign-in and cookies
 
 Signing in is optional and off until you set it up. Snag has no login form and never asks for or sees a password. If you choose a browser, or a `cookies.txt` file, in **settings → youtube**, yt-dlp reads the session cookies from it at the moment a download starts and sends them to the site being downloaded from, as your browser would. By default they are only sent to YouTube; a setting lets you allow other sites. **check sign-in** contacts YouTube to see whether the session works. Snag does not copy, store or transmit the cookies anywhere else. A `cookies.txt` file is as sensitive as a password: keep it somewhere private.
+
+## Browser extension
+
+Download with Snag is optional. When you press its button or menu entry, it reads the address of that page, link or video and passes it to Snag on your computer. It does not read page contents, keeps nothing, and sends nothing to the developer or anyone else.
 
 ## Clipboard watching
 
