@@ -8,6 +8,13 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.8.1
+
+- **Holiday snow.** From 20 December to 2 January, a little snow falls on
+  the save screen and the logo wears a hat. It comes back by itself every
+  year. It pauses while you are in another window, stays away if animations
+  are off, and has its own switch under settings > appearance.
+
 ## 1.8.0 - The Lazy Update
 
 - **Download with Snag, a browser extension.** Press its button on a

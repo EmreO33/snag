@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.8.1" date="2026-12-24">
+      <description>
+        <p>A little snow on the save screen and a hat on the logo, from
+          20 December to 2 January. It can be turned off in settings.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-24">
       <description>
         <p>Snag can skip videos it has already downloaded, so running a
