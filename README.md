@@ -190,7 +190,7 @@ Worth knowing first: downloading from YouTube is against YouTube's terms whether
 
 | tab | what's in it |
 | --- | --- |
-| appearance | dark, dim or light; six accents; interface scale; compact queue; animations |
+| appearance | dark, dim or light; six accents; interface scale; compact queue; animations; holiday snow |
 | presets | save, rename and delete presets |
 | video | quality up to 8K; h264, av1 or vp9; mp4, webm, mkv or mov; h265; frame rate cap |
 | audio | best, mp3, m4a, ogg, opus, flac or wav; bitrate; loudness normalisation; dub language |
