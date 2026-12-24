@@ -4,6 +4,7 @@ mod app;
 mod autostart;
 mod bootstrap;
 mod clipboard;
+mod festive;
 mod filmstrip;
 mod history;
 mod icon;

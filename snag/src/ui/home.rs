@@ -12,6 +12,7 @@ use crate::util;
 const SUPPORTED_SITES_URL: &str = "https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md";
 
 pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
+    crate::festive::snow(ui, &app.palette);
     // The page grew a playlist picker and a recent list under the link box,
     // either of which can run past the bottom of a small window.
     egui::ScrollArea::vertical()

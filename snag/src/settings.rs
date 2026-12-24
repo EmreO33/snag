@@ -328,6 +328,8 @@ pub struct Appearance {
     /// default; off is a flat instant interface, which is what some people
     /// want and what some machines need.
     pub animations: bool,
+    /// Snow and a hat on the logo around the new year. See `festive`.
+    pub holiday_snow: bool,
 }
 
 impl Default for Appearance {
@@ -338,6 +340,7 @@ impl Default for Appearance {
             ui_scale: 1.0,
             compact_queue: false,
             animations: true,
+            holiday_snow: true,
         }
     }
 }
