@@ -10,6 +10,7 @@ pub const SEP: char = '\u{1F}';
 pub const TAG_PROGRESS: &str = "@SNAG";
 pub const TAG_POST: &str = "@SNAGPP";
 pub const TAG_FILE: &str = "@SNAGFILE";
+pub const TAG_THUMB: &str = "@SNAGTHUMB";
 
 /// One parsed progress line from yt-dlp.
 #[derive(Debug, Clone, Default)]
@@ -25,8 +26,12 @@ pub struct Progress {
 #[derive(Debug, Clone)]
 pub enum Line {
     Progress(Progress),
-    PostProcess { status: String },
+    PostProcess {
+        status: String,
+    },
     File(String),
+    /// Where the picture of the video about to download lives.
+    Thumbnail(String),
     Other(String),
 }
 
@@ -44,6 +49,16 @@ pub fn parse_line(line: &str) -> Line {
 
     if let Some(rest) = line.strip_prefix(TAG_FILE) {
         return Line::File(rest.trim_start_matches(SEP).trim().to_string());
+    }
+
+    if let Some(rest) = line.strip_prefix(TAG_THUMB) {
+        let url = rest.trim_start_matches(SEP).trim();
+        // "NA" when the site has none.
+        return if url.starts_with("http") {
+            Line::Thumbnail(url.to_string())
+        } else {
+            Line::Other(String::new())
+        };
     }
 
     if let Some(rest) = line.strip_prefix(TAG_POST) {
@@ -285,6 +300,10 @@ pub fn build_args(url: &str, mode: Mode, overrides: JobOverrides, s: &Settings) 
     a.push(format!("postprocess:{TAG_POST}{SEP}%(progress.status)s"));
     push(&mut a, "--print");
     a.push(format!("after_move:{TAG_FILE}{SEP}%(filepath)s"));
+    // For the picture on the queue card. Said once per video, so a playlist
+    // shows the one it is on.
+    push(&mut a, "--print");
+    a.push(format!("before_dl:{TAG_THUMB}{SEP}%(thumbnail)s"));
 
     // --- output location ----------------------------------------------------
     push(&mut a, "-P");
@@ -544,6 +563,18 @@ mod tests {
     fn after<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
         let at = args.iter().position(|a| a == flag)?;
         args.get(at + 1).map(String::as_str)
+    }
+
+    #[test]
+    fn the_picture_line_is_read_and_a_missing_one_is_not() {
+        let line = format!("{TAG_THUMB}{SEP}https://example.test/a.jpg");
+        assert!(
+            matches!(parse_line(&line), Line::Thumbnail(u) if u == "https://example.test/a.jpg")
+        );
+        assert!(!matches!(
+            parse_line(&format!("{TAG_THUMB}{SEP}NA")),
+            Line::Thumbnail(_) | Line::Progress(_)
+        ));
     }
 
     #[test]

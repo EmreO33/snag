@@ -300,6 +300,9 @@ pub struct SnagApp {
     pub thumbnail: Option<(String, egui::TextureHandle)>,
     thumb_tx: Sender<(String, egui::ColorImage)>,
     thumb_rx: Receiver<(String, egui::ColorImage)>,
+    /// The same for queue cards, by job.
+    job_thumb_tx: Sender<(u64, String, egui::ColorImage)>,
+    job_thumb_rx: Receiver<(u64, String, egui::ColorImage)>,
 
     pub history: History,
     /// What is typed in the history screen's search box.
@@ -412,6 +415,7 @@ impl SnagApp {
         let (probe_tx, probe_rx) = channel();
         let (clip_tx, clip_rx) = channel();
         let (thumb_tx, thumb_rx) = channel();
+        let (job_thumb_tx, job_thumb_rx) = channel();
         let (signin_tx, signin_rx) = channel();
         let needs_setup = !settings.setup_done;
 
@@ -453,6 +457,8 @@ impl SnagApp {
             thumbnail: None,
             thumb_tx,
             thumb_rx,
+            job_thumb_tx,
+            job_thumb_rx,
             history: History::load(),
             history_search: String::new(),
             shown_view: View::Home,
@@ -667,7 +673,9 @@ impl SnagApp {
                     if !already {
                         let (tx, repaint) = (self.thumb_tx.clone(), Self::repainter(ctx));
                         std::thread::spawn(move || {
-                            if let Some(image) = crate::probe::fetch_thumbnail(&url) {
+                            if let Some(image) =
+                                crate::probe::fetch_thumbnail(&url, crate::probe::THUMBNAIL_WIDTH)
+                            {
                                 let _ = tx.send((url, image));
                                 repaint();
                             }
@@ -858,8 +866,15 @@ impl SnagApp {
                 whole_playlist: self.playlist_choice == PlaylistChoice::All,
                 ..self.overrides()
             };
-            self.jobs
-                .push(Job::new(url, self.mode, overrides, self.shape()));
+            let mut job = Job::new(url, self.mode, overrides, self.shape());
+            // The save screen may have the picture already.
+            if let (Some(probe), Some((from, texture))) = (self.current_probe(), &self.thumbnail) {
+                if probe.url == job.url && probe.thumbnail.as_ref() == Some(from) {
+                    job.thumbnail_url = Some(from.clone());
+                    job.thumbnail = Some(texture.clone());
+                }
+            }
+            self.jobs.push(job);
             queued += 1;
         }
 
@@ -948,7 +963,40 @@ impl SnagApp {
         }
     }
 
-    fn drain_job_events(&mut self) {
+    /// Fetch a queue card's picture, unless the card already has that one.
+    fn fetch_job_thumbnail(&mut self, ctx: &egui::Context, id: u64, url: String) {
+        let Some(job) = self.jobs.iter_mut().find(|j| j.id == id) else {
+            return;
+        };
+        if job.thumbnail_url.as_deref() == Some(url.as_str()) {
+            return;
+        }
+        job.thumbnail_url = Some(url.clone());
+        let (tx, repaint) = (self.job_thumb_tx.clone(), Self::repainter(ctx));
+        std::thread::spawn(move || {
+            let width = crate::probe::QUEUE_THUMBNAIL_WIDTH;
+            if let Some(image) = crate::probe::fetch_thumbnail(&url, width) {
+                let _ = tx.send((id, url, image));
+                repaint();
+            }
+        });
+    }
+
+    fn drain_job_thumbnails(&mut self, ctx: &egui::Context) {
+        while let Ok((id, url, image)) = self.job_thumb_rx.try_recv() {
+            // A playlist may have moved on to its next video by now.
+            if let Some(job) = self
+                .jobs
+                .iter_mut()
+                .find(|j| j.id == id && j.thumbnail_url.as_deref() == Some(url.as_str()))
+            {
+                job.thumbnail =
+                    Some(ctx.load_texture("snag_job", image, egui::TextureOptions::LINEAR));
+            }
+        }
+    }
+
+    fn drain_job_events(&mut self, ctx: &egui::Context) {
         while let Ok(ev) = self.job_rx.try_recv() {
             match ev {
                 JobEvent::Title(id, t) => {
@@ -1017,6 +1065,7 @@ impl SnagApp {
                         j.log.push(line);
                     }
                 }
+                JobEvent::Thumbnail(id, url) => self.fetch_job_thumbnail(ctx, id, url),
                 JobEvent::File(id, path) => {
                     if let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) {
                         j.file = Some(path);
@@ -2126,7 +2175,8 @@ impl eframe::App for SnagApp {
     /// downloads moving and the tray answering when Snag is out of sight.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.sync_theme(ctx);
-        self.drain_job_events();
+        self.drain_job_events(ctx);
+        self.drain_job_thumbnails(ctx);
         self.drain_remux_events();
         self.drain_update_events();
         self.drain_app_update_events();
