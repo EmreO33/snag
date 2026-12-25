@@ -1,0 +1,35 @@
+                 (   )
+              (   ) (
+               ) _   )
+                ( \_
+              _(_\ \)__
+             (____\___))
+            (  o     o  )
+           (    \___/    )
+          (_______________)
+
+poo.txt
+
+Congratulations. You read the source code of a video downloader
+all the way down to the poo.
+
+This file does nothing. It is not compiled, not loaded, not shipped.
+It has zero bugs, which makes it the best file in this repository.
+
+FAQ
+
+  Q: Why is this here?
+  A: Every codebase has some. We labelled ours.
+
+  Q: Can I remove it?
+  A: You can, but then the update bar goes backwards again.
+
+  Q: Does Snag download this?
+  A: No. yt-dlp supports thousands of sites and none of them wanted it.
+
+  Q: Is it licensed?
+  A: GPL-3.0-or-later. You are free to study it, change it, and share it.
+     If you improve it, you must share the improved poo.
+
+  Q: Is it fast?
+  A: Fast software is fast software.
