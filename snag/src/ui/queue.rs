@@ -110,7 +110,7 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
         .id_salt("queue_scroll")
         .show(ui, |ui| {
             for job in app.jobs.iter().rev() {
-                job_card(ui, &p, job, compact, &mut actions);
+                job_card(ui, &p, job, compact, app.logo.as_ref(), &mut actions);
                 ui.add_space(8.0);
             }
         });
@@ -207,9 +207,77 @@ fn job_card(
     p: &crate::theme::Palette,
     job: &Job,
     compact: bool,
+    logo: Option<&egui::TextureHandle>,
     actions: &mut Vec<Action>,
 ) {
     theme::card(ui, p, |ui| {
+        if compact {
+            job_details(ui, p, job, compact, actions);
+        } else {
+            ui.horizontal_top(|ui| {
+                picture(ui, p, job, logo);
+                ui.add_space(6.0);
+                ui.vertical(|ui| job_details(ui, p, job, compact, actions));
+            });
+        }
+    });
+}
+
+/// The video's picture, filling a 16:9 slot and cropped rather than squashed
+/// when it is another shape. The slot is there from the start, holding the
+/// mark until the picture arrives (or for good, for a site without one), so
+/// nothing on the card moves when it does.
+fn picture(
+    ui: &mut egui::Ui,
+    p: &crate::theme::Palette,
+    job: &Job,
+    logo: Option<&egui::TextureHandle>,
+) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(96.0, 54.0), egui::Sense::hover());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let radius = egui::CornerRadius::same(8);
+    ui.painter().rect_filled(rect, radius, p.well);
+    let whole = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+    let Some(texture) = &job.thumbnail else {
+        if let Some(logo) = logo {
+            ui.painter().image(
+                logo.id(),
+                egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(24.0)),
+                whole,
+                p.faint.gamma_multiply(0.6),
+            );
+        }
+        return;
+    };
+    let shown = crate::motion::on_off(
+        ui.ctx(),
+        egui::Id::unique(("job_picture", job.id, texture.id())),
+        true,
+        crate::motion::ENTER,
+    );
+    let size = texture.size_vec2();
+    let ratio = (size.x / size.y.max(1.0)) / rect.aspect_ratio();
+    let keep = egui::vec2((1.0 / ratio).min(1.0), ratio.min(1.0));
+    ui.painter().add(
+        egui::epaint::RectShape::filled(rect, radius, egui::Color32::WHITE.gamma_multiply(shown))
+            .with_texture(
+                texture.id(),
+                egui::Rect::from_center_size(whole.center(), keep),
+            ),
+    );
+}
+
+/// Everything on the card but the picture: name, state, progress, buttons.
+fn job_details(
+    ui: &mut egui::Ui,
+    p: &crate::theme::Palette,
+    job: &Job,
+    compact: bool,
+    actions: &mut Vec<Action>,
+) {
+    {
         ui.horizontal(|ui| {
             let name = job.display_name();
             let short: String = name.chars().take(70).collect();
@@ -382,5 +450,5 @@ fn job_card(
                         });
                 });
         }
-    });
+    }
 }

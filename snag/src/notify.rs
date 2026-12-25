@@ -112,6 +112,15 @@ mod imp {
         unsafe { SetCurrentProcessExplicitAppUserModelID(wide(APP_ID).as_ptr()) };
     }
 
+    /// Take away the shortcut Snag made for itself, if it points at `exe`.
+    fn remove_own_shortcut_to(exe: &std::path::Path) {
+        if let Some(own) = own_shortcut() {
+            if shortcut::target_of(&own).is_some_and(|t| shortcut::same_file(&t, exe)) {
+                let _ = std::fs::remove_file(own);
+            }
+        }
+    }
+
     pub fn register() {
         let Ok(exe) = std::env::current_exe() else {
             return;
@@ -120,14 +129,35 @@ mod imp {
             return;
         };
 
+        let _loaded = shortcut::keep_loaded();
+        let ours = |link: &PathBuf| {
+            shortcut::target_of(link).is_some_and(|t| shortcut::same_file(&t, &exe))
+        };
+
+        // The usual places first. Reading every shortcut in the Start Menu,
+        // of which there can be hundreds, was over half of the processor time
+        // Snag used while starting, and it was done at every launch.
+        let machine_wide = shortcut::common_programs_dir().map(|d| d.join("Snag").join("Snag.lnk"));
+        if machine_wide.is_some_and(|link| ours(&link)) {
+            remove_own_shortcut_to(&exe);
+            return;
+        }
+        let usual = ["Snag\\Snag.lnk", "Scoop Apps\\Snag.lnk", "Snag.lnk"];
+        if usual
+            .iter()
+            .map(|link| programs.join(link))
+            .any(|link| ours(&link) && shortcut::stamp_app_id(&link, APP_ID))
+        {
+            return;
+        }
+
         // A shortcut that already points at this Snag, from the installer,
         // Scoop, or a person, is stamped where it is.
         let mut links = Vec::new();
         shortcut::shortcuts_under(&programs, 2, &mut links);
-        let stamped = links.iter().any(|link| {
-            shortcut::target_of(link).is_some_and(|t| shortcut::same_file(&t, &exe))
-                && shortcut::stamp_app_id(link, APP_ID)
-        });
+        let stamped = links
+            .iter()
+            .any(|link| ours(link) && shortcut::stamp_app_id(link, APP_ID));
 
         // A machine-wide install's shortcut is in the all-users Start Menu,
         // already stamped by the installer, and not ours to write to without
@@ -137,16 +167,10 @@ mod imp {
         let installed = shortcut::common_programs_dir().is_some_and(|common| {
             let mut links = Vec::new();
             shortcut::shortcuts_under(&common, 2, &mut links);
-            links.iter().any(|link| {
-                shortcut::target_of(link).is_some_and(|t| shortcut::same_file(&t, &exe))
-            })
+            links.iter().any(&ours)
         });
         if installed {
-            if let Some(own) = own_shortcut() {
-                if shortcut::target_of(&own).is_some_and(|t| shortcut::same_file(&t, &exe)) {
-                    let _ = std::fs::remove_file(own);
-                }
-            }
+            remove_own_shortcut_to(&exe);
             return;
         }
 

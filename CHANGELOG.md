@@ -10,10 +10,15 @@ never on a patch. They are optional even then.
 
 ## 1.8.2
 
+- **Downloads in the queue show the video's picture**, so you can tell them
+  apart at a glance. The compact queue leaves it out.
 - **Updating Snag on a slow connection no longer sends the progress bar
   backwards.** The update button stayed live until the first data arrived,
   so pressing it again started a second download, and the two took turns
   moving the bar. It now locks at once and says it is connecting.
+- **Starting Snag on Windows is less work.** It read every shortcut in the
+  Start menu at each launch to find its own. It now looks in the usual
+  places first.
 
 ## 1.8.1
 

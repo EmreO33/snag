@@ -81,6 +81,8 @@ pub enum JobEvent {
     State(u64, JobState),
     Log(u64, String),
     File(u64, PathBuf),
+    /// The link of the picture for the video now downloading.
+    Thumbnail(u64, String),
 }
 
 /// A queue entry, owned by the UI thread.
@@ -106,6 +108,9 @@ pub struct Job {
     /// This run checked the list of downloaded videos, so a run that saved
     /// nothing means everything was already there.
     pub used_archive: bool,
+    /// The video's picture, for the queue card, and the link it came from.
+    pub thumbnail_url: Option<String>,
+    pub thumbnail: Option<eframe::egui::TextureHandle>,
     pub log: Vec<String>,
     pub show_log: bool,
     /// Shared with the worker so cancel can kill the child process.
@@ -182,6 +187,8 @@ impl Job {
             file: None,
             saved_files: 0,
             used_archive: false,
+            thumbnail_url: None,
+            thumbnail: None,
             log: Vec::new(),
             show_log: false,
             child: Arc::new(Mutex::new(None)),
@@ -353,6 +360,10 @@ pub fn spawn(
                             repaint();
                         }
                         let _ = tx.send(JobEvent::Log(id, format!("postprocess: {status}")));
+                    }
+                    ytdlp::Line::Thumbnail(url) => {
+                        let _ = tx.send(JobEvent::Thumbnail(id, url));
+                        repaint();
                     }
                     ytdlp::Line::File(path) => {
                         if !path.is_empty() && path != "NA" {

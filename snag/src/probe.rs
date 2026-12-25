@@ -315,11 +315,15 @@ fn run_unless_cancelled(
 
 /// How wide a fetched thumbnail is kept. The card shows it far smaller than
 /// the source image, and there is no sense holding a 1280px texture for it.
-const THUMBNAIL_WIDTH: u32 = 320;
+pub const THUMBNAIL_WIDTH: u32 = 320;
 
-/// Fetch and decode a thumbnail. Returns None for anything that does not
+/// The same for a queue card, where it is smaller still and there may be
+/// hundreds of them.
+pub const QUEUE_THUMBNAIL_WIDTH: u32 = 192;
+
+/// Fetch and decode a thumbnail, `width` across at most. Returns None for anything that does not
 /// arrive as a usable image, which is not worth troubling the user about.
-pub fn fetch_thumbnail(url: &str) -> Option<egui::ColorImage> {
+pub fn fetch_thumbnail(url: &str, width: u32) -> Option<egui::ColorImage> {
     let resp = crate::net::get(url).ok()?;
 
     let mut bytes = Vec::new();
@@ -330,7 +334,7 @@ pub fn fetch_thumbnail(url: &str) -> Option<egui::ColorImage> {
         .ok()?;
 
     let decoded = image::load_from_memory(&bytes).ok()?;
-    let scaled = decoded.thumbnail(THUMBNAIL_WIDTH, THUMBNAIL_WIDTH);
+    let scaled = decoded.thumbnail(width, width);
     let rgba = scaled.to_rgba8();
     let size = [rgba.width() as usize, rgba.height() as usize];
     Some(egui::ColorImage::from_rgba_unmultiplied(

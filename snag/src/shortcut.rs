@@ -59,6 +59,16 @@ pub fn stamp_app_id(path: &Path, app_id: &str) -> bool {
     }
 }
 
+/// Keep the shell's link machinery loaded for as long as this is held.
+///
+/// Each call here starts and stops COM for itself. On its own that is fine,
+/// but across a whole Start Menu it loads and unloads the same libraries once
+/// per shortcut, which was most of the work Snag did while starting.
+#[cfg(windows)]
+pub fn keep_loaded() -> impl Drop {
+    imp::Com::init()
+}
+
 /// True when two paths name the same file, falling back to comparing the
 /// text when neither can be resolved.
 pub fn same_file(a: &Path, b: &Path) -> bool {
@@ -205,10 +215,10 @@ mod imp {
 
     /// COM, initialised for as long as this lives. Apartment threaded, which
     /// is what the shell wants.
-    struct Com(bool);
+    pub struct Com(bool);
 
     impl Com {
-        fn init() -> Self {
+        pub fn init() -> Self {
             Com(unsafe { CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED) } >= 0)
         }
     }
