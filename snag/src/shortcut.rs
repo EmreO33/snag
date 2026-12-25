@@ -193,6 +193,7 @@ mod imp {
 
     const COINIT_APARTMENTTHREADED: u32 = 2;
     const CLSCTX_INPROC_SERVER: u32 = 1;
+    const GPS_DEFAULT: u32 = 0;
     const GPS_READWRITE: u32 = 2;
     const SLGP_RAWPATH: u32 = 4;
 
@@ -361,24 +362,35 @@ mod imp {
 
     pub fn stamp_app_id(path: &Path, app_id: &str) -> bool {
         let _com = Com::init();
+        // Looked at first, and opened for writing only when there is
+        // something to write: this runs at every launch, and after the first
+        // one the id is already there.
+        let stamped = with_store(path, GPS_DEFAULT, |store| unsafe {
+            read_app_id(store).as_deref() == Some(app_id)
+        });
+        stamped == Some(true)
+            || with_store(path, GPS_READWRITE, |store| unsafe {
+                write_app_id(store, app_id)
+            }) == Some(true)
+    }
+
+    /// Run `f` on the properties of the shortcut at `path`.
+    fn with_store<T>(path: &Path, flags: u32, f: impl FnOnce(ComObject) -> T) -> Option<T> {
         unsafe {
             let mut store: ComObject = std::ptr::null_mut();
             let hr = SHGetPropertyStoreFromParsingName(
                 wide_path(path).as_ptr(),
                 std::ptr::null(),
-                GPS_READWRITE,
+                flags,
                 &IID_IPROPERTY_STORE,
                 &mut store,
             );
             if hr < 0 || store.is_null() {
-                return false;
+                return None;
             }
-            let ok = match read_app_id(store).as_deref() {
-                Some(id) if id == app_id => true,
-                _ => write_app_id(store, app_id),
-            };
+            let result = f(store);
             release(store);
-            ok
+            Some(result)
         }
     }
 
