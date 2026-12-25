@@ -51,6 +51,9 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
                             SelfUpdateState::Available { latest } => {
                                 (format!("{latest} is available"), p.accent)
                             }
+                            SelfUpdateState::Downloading { got: 0, .. } => {
+                                ("connecting to github...".to_string(), p.dim)
+                            }
                             SelfUpdateState::Downloading { .. } => {
                                 ("downloading...".to_string(), p.dim)
                             }
@@ -104,7 +107,9 @@ pub fn view(app: &mut SnagApp, ui: &mut egui::Ui) {
                     let frac = app.app_update_state.fraction();
                     theme::progress_bar(ui, &p, frac.unwrap_or(0.0), frac.is_none());
                     ui.add_space(6.0);
-                    let label = if *total > 0 {
+                    let label = if *got == 0 {
+                        String::new()
+                    } else if *total > 0 {
                         format!(
                             "{} / {}",
                             util::human_bytes(*got as f64),

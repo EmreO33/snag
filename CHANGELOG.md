@@ -8,6 +8,13 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.8.2
+
+- **Updating Snag on a slow connection no longer sends the progress bar
+  backwards.** The update button stayed live until the first data arrived,
+  so pressing it again started a second download, and the two took turns
+  moving the bar. It now locks at once and says it is connecting.
+
 ## 1.8.1
 
 - **Holiday snow.** From 20 December to 2 January, a little snow falls on
