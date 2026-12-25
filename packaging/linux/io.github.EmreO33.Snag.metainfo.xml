@@ -96,6 +96,13 @@
   </keywords>
 
   <releases>
+    <release version="1.8.2" date="2026-12-25">
+      <description>
+        <p>Downloads in the queue show the video's picture, and pressing
+          the update button twice on a slow connection no longer starts
+          two downloads.</p>
+      </description>
+    </release>
     <release version="1.8.1" date="2026-12-24">
       <description>
         <p>A little snow on the save screen and a hat on the logo, from
