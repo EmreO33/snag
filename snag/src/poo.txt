@@ -13,7 +13,7 @@ poo.txt
 Congratulations. You read the source code of a video downloader
 all the way down to the hundreds of hours it took to write. Now you are in the confession file. Welcome.
 
-This file does nothing. It is not compiled, not loaded, not shipped.
+This file does nothing.
 It has zero bugs, which makes it the best file in this repository.
 But maybe the bugs in this repo in general were the friends we made along the way.
 PS: Please don't run git blame on this file, thank you for your understanding.
