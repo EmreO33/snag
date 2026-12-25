@@ -254,6 +254,20 @@ impl SelfUpdateState {
             SelfUpdateState::Checking | SelfUpdateState::Downloading { .. }
         )
     }
+    /// Take the update on offer: which version to fetch, with the state
+    /// already counting as downloading. The download's own thread first
+    /// reports when data arrives, which takes seconds on a slow connection.
+    /// Until then the button stayed live, and a second press started a second
+    /// download, the two of them pulling the progress bar back and forth.
+    pub fn begin_download(&mut self) -> Option<String> {
+        let SelfUpdateState::Available { latest } = self else {
+            return None;
+        };
+        let latest = std::mem::take(latest);
+        *self = SelfUpdateState::Downloading { got: 0, total: 0 };
+        Some(latest)
+    }
+
     pub fn fraction(&self) -> Option<f32> {
         match self {
             SelfUpdateState::Downloading { got, total } if *total > 0 => {
@@ -756,7 +770,18 @@ fn run_installer_quietly(_installer: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{replace_binary, sha256_hex};
+    use super::{replace_binary, sha256_hex, SelfUpdateState};
+
+    /// Pressing "update snag" twice must not start two downloads.
+    #[test]
+    fn an_update_is_only_begun_once() {
+        let mut state = SelfUpdateState::Available {
+            latest: "9.9.9".into(),
+        };
+        assert_eq!(state.begin_download().as_deref(), Some("9.9.9"));
+        assert!(state.busy(), "busy before the first byte arrives");
+        assert_eq!(state.begin_download(), None);
+    }
 
     #[test]
     fn sha256_matches_known_vectors() {

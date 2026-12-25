@@ -1242,14 +1242,12 @@ impl SnagApp {
             return;
         }
         self.app_update_log.clear();
+        self.app_update_state = SelfUpdateState::Checking;
         selfupdate::check(self.app_tx.clone(), Self::repainter(ctx));
     }
 
     pub fn start_app_update_install(&mut self, ctx: &egui::Context) {
-        if self.app_update_state.busy() {
-            return;
-        }
-        let SelfUpdateState::Available { latest } = self.app_update_state.clone() else {
+        let Some(latest) = self.app_update_state.begin_download() else {
             return;
         };
         selfupdate::install(
@@ -1267,6 +1265,7 @@ impl SnagApp {
         self.update_log.clear();
         self.settings.updater.last_check_unix = updater::now_unix();
         self.mark_dirty();
+        self.update_state = UpdateState::Checking;
         updater::check(
             self.settings.ytdlp_bin(),
             auto_install,
@@ -1279,6 +1278,7 @@ impl SnagApp {
         if self.update_state.busy() {
             return;
         }
+        self.update_state = UpdateState::Installing;
         updater::install(
             self.settings.ytdlp_bin(),
             self.upd_tx.clone(),
