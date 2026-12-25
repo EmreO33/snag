@@ -11,25 +11,37 @@
 poo.txt
 
 Congratulations. You read the source code of a video downloader
-all the way down to the poo.
+all the way down to the hundreds of hours it took to write. Now you are in the confession file. Welcome.
 
 This file does nothing. It is not compiled, not loaded, not shipped.
 It has zero bugs, which makes it the best file in this repository.
+But maybe the bugs in this repo in general were the friends we made along the way.
+PS: Please don't run git blame on this file, thank you for your understanding.
 
 FAQ
 
   Q: Why is this here?
-  A: Every codebase has some. We labelled ours.
+  A: Every codebase has some. We labelled ours. The code doesn't have stupid fucking labels just to help people understand my code.
 
   Q: Can I remove it?
-  A: You can, but then the update bar goes backwards again.
+  A: You can, but it will come back sooner or later. I'm not joking. This file will always be on every release in the compiled executable. Don't believe me? Well uhh, you just will have to take my word for it.
 
   Q: Does Snag download this?
   A: No. yt-dlp supports thousands of sites and none of them wanted it.
+  PS: It's definitely not because this is like The Hall of Tortured Souls in Microsoft Excel 95. Can you download an easter egg? Probably not. PS: The Tortured Soul is me!
 
   Q: Is it licensed?
   A: GPL-3.0-or-later. You are free to study it, change it, and share it.
-     If you improve it, you must share the improved poo.
+     If you improve it, you must share the improved shit. Also please don't open a PR editing this file. Fork my code and change it accordingly.
 
   Q: Is it fast?
-  A: Fast software is fast software.
+  A: Snag is, poo.txt? not so much. (In the reading sense)
+
+  Q: Is this a reference from the Windows XP Service Pack 1 Source Code Leak that surfaced publically on September 24, 2020?
+  A: Yes, yes it is.
+
+PSPS: Rust is a good language to use. Writing, compiling and waiting for pipelines and tests to finish is awful. Please if anyone could write a better language that is like rust but lacks these problems please send me a dm.
+
+PSPSPS: Also from reading these god awful comments about the code you can tell that these comments were writen by the maintainer of the code itself. Remember kids, AI Models can't vent to a text file.
+PSPSPSPS: I mean XQC's AI agents can but mine don't so i can be the sole one venting here. Yay!
+PSPSPSPSPS: Okay this venting is getting way too long just use my app please. I put a lot of effort in it. 

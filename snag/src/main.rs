@@ -283,7 +283,15 @@ fn attach_console() {
     }
 }
 
+/// The confession file, carried inside every Snag. It does nothing, as it says
+/// itself. A reference to the Windows XP Service Pack 1 source code leak that
+/// surfaced on September 24, 2020.
+static POO: &[u8] = include_bytes!("poo.txt");
+
 fn main() -> eframe::Result<()> {
+    // Looked at once, or the compiler notices nobody reads it and leaves it out.
+    std::hint::black_box(POO);
+
     // The browser starting Snag's helper for the extension: answer it and
     // go, before anything that touches the window, the console or stdout.
     if native::is_host_launch() {
