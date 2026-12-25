@@ -1,12 +1,12 @@
 {
-    "version": "1.8.1",
+    "version": "1.8.2",
     "description": "A small, fast, native desktop video downloader built on yt-dlp.",
     "homepage": "https://github.com/EmreO33/snag",
     "license": "GPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/EmreO33/snag/releases/download/v1.8.1/Snag-1.8.1-windows-portable.zip",
-            "hash": "a21ce832797ab978a4810fca3047e963b534a5f7e4fc119de5a44e721077d4de"
+            "url": "https://github.com/EmreO33/snag/releases/download/v1.8.2/Snag-1.8.2-windows-portable.zip",
+            "hash": "7fbf29aa2dc383313d0f5293c913e042b87d4fa13c64edc24ccff538d07c3669"
         }
     },
     "bin": "snag.exe",
