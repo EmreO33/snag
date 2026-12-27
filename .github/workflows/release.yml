@@ -338,7 +338,7 @@ jobs:
         with:
           pkgname: snag-downloader-bin
           pkgbuild: packaging/aur/PKGBUILD
-          commit_username: Emre Demir
+          commit_username: Emre
           commit_email: 274893088+EmreO33@users.noreply.github.com
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: Update to ${{ inputs.tag || github.ref_name }}

@@ -12,14 +12,14 @@ platform: linux
 version: ${VERSION}
 section: video
 priority: optional
-maintainer: Emre Demir <274893088+EmreO33@users.noreply.github.com>
+maintainer: Emre <274893088+EmreO33@users.noreply.github.com>
 description: |-
   Download video and audio from almost any site.
   Snag is a small, fast desktop front end for yt-dlp: paste a link, pick what
   you want, and it downloads, from YouTube and a thousand other sites. It
   keeps its own yt-dlp current, and uses the system's ffmpeg to merge and
   convert.
-vendor: Emre Demir
+vendor: Emre
 homepage: https://github.com/EmreO33/snag
 license: GPL-3.0-or-later
 
