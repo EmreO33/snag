@@ -14,7 +14,7 @@ repository = "https://github.com/EmreO33/snag"
 # Since 0.37 the clipboard (copy and paste in text boxes), links and the
 # Linux display servers are features of their own rather than always on.
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "glow", "default_fonts", "clipboard", "links", "x11", "wayland"] }
-egui = { version = "0.37", default-features = false }
+egui = { version = "0.38", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 directories = "6"
