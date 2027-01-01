@@ -103,7 +103,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            curl ca-certificates build-essential file desktop-file-utils appstream \
+            curl ca-certificates build-essential file desktop-file-utils appstream zsync \
             libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev \
             libxcb-xfixes0-dev libx11-dev libgl1-mesa-dev pkg-config
 
@@ -144,11 +144,28 @@ jobs:
           ./dist/Snag-*-x86_64.AppImage --appimage-extract-and-run \
             --print-command "https://example.com/video" | head -3
 
+      # Nothing in Snag reads these, so nothing else would notice them gone.
+      - name: the appimage tells managers how to update it
+        run: |
+          set -eux
+          tag="${{ inputs.tag || github.ref_name }}"
+          cd dist
+          image="Snag-${tag#v}-x86_64.AppImage"
+          test "$(./"$image" --appimage-updateinformation)" = \
+            "gh-releases-zsync|EmreO33|snag|latest|Snag-*-x86_64.AppImage.zsync"
+          (cd /tmp && "$OLDPWD/$image" --appimage-extract '*.desktop' >/dev/null)
+          desktop-file-validate /tmp/squashfs-root/*.desktop
+          grep -x "X-AppImage-Version=${tag#v}" /tmp/squashfs-root/*.desktop
+          # The head of a .zsync is text: the file it is for, and its SHA-1.
+          head -c 1000 "$image.zsync" | grep -ax "URL: $image"
+          head -c 1000 "$image.zsync" | grep -ax "SHA-1: $(sha1sum "$image" | cut -d' ' -f1)"
+
       - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
             dist/Snag-*.AppImage
+            dist/Snag-*.AppImage.zsync
             dist/snag_*.deb
             dist/snag-*.rpm
             dist/snag-*-linux-x86_64.tar.gz

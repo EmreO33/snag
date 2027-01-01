@@ -5,6 +5,8 @@
 #
 # writes, into outdir (default dist/):
 #   Snag-<version>-x86_64.AppImage       runs anywhere, updates itself
+#   Snag-<version>-x86_64.AppImage.zsync which parts of it changed, so an
+#                                        AppImage manager fetches only those
 #   snag_<version>_amd64.deb             Debian, Ubuntu, Mint, Pop!_OS
 #   snag-<version>-1.x86_64.rpm          Fedora, openSUSE
 #   snag-<version>-linux-x86_64.tar.gz   the installed tree, which the AUR
@@ -15,7 +17,8 @@
 # The release workflow runs it inside Ubuntu 22.04, so everything here needs
 # glibc 2.35 and nothing newer. Run from anywhere; it finds the repo itself.
 # nfpm and appimagetool are fetched once into target/packaging-tools unless
-# they are already on PATH.
+# they are already on PATH. The .zsync file needs zsyncmake, from the zsync
+# package.
 set -euo pipefail
 
 version="${1:?usage: build-packages.sh <version> <binary> [outdir]}"
@@ -74,10 +77,25 @@ appdir="$work/Snag.AppDir"
 cp -a "$tree" "$appdir"
 install -Dm755 "$root/packaging/linux/AppRun" "$appdir/AppRun"
 cp "$root/packaging/linux/$id.desktop" "$appdir/$id.desktop"
+# For AppImage managers (AppManager, AppImageUpdate and the like): what this
+# is, which version, and where the next one comes from. Only in the AppImage,
+# since every other package has its own way of saying so.
+cat >> "$appdir/$id.desktop" <<EOF
+X-AppImage-Name=Snag
+X-AppImage-Version=$version
+X-AppImage-Arch=x86_64
+X-AppImage-Homepage=https://github.com/EmreO33/snag
+X-AppImage-UpdateURL=https://github.com/EmreO33/snag
+EOF
 cp "$root/assets/icon.png" "$appdir/$id.png"
 ln -s "$id.png" "$appdir/.DirIcon"
 # No FUSE inside a container, so the tool runs from its own extraction.
-ARCH=x86_64 appimagetool --appimage-extract-and-run --no-appstream \
-    "$appdir" "$out/Snag-$version-x86_64.AppImage"
+# It writes the .zsync file into the folder it is run from.
+(
+    cd "$out"
+    ARCH=x86_64 appimagetool --appimage-extract-and-run --no-appstream \
+        -u "gh-releases-zsync|EmreO33|snag|latest|Snag-*-x86_64.AppImage.zsync" \
+        "$appdir" "Snag-$version-x86_64.AppImage"
+)
 
 ls -la "$out"
