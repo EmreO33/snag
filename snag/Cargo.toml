@@ -38,13 +38,15 @@ notify-rust = "4"
 # The tray icon on Windows and macOS. Not on Linux, where tray-icon would need
 # libayatana-appindicator at build time and on every user's machine.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = "0.19"
+tray-icon = "0.26"
 
 # A second way to draw, for Windows machines where OpenGL cannot start:
 # virtual machines, Windows Sandbox, Remote Desktop, missing or broken GPU
 # drivers. Snag draws with OpenGL first and starts again with Direct3D 12
 # when that fails. Direct3D 12 only, which Windows always has (in software,
 # through WARP, when there is no GPU), rather than every backend wgpu knows.
+# This only switches dx12 on in the wgpu eframe brings, so it has to stay on
+# eframe's version: a newer one is a second copy, and eframe's loses dx12.
 [target.'cfg(windows)'.dependencies]
 eframe = { version = "0.37", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", default-features = false, features = ["dx12"] }

@@ -18,6 +18,12 @@ updates:
       # second copy into the binary. It moves when winit's does.
       - dependency-name: x11rb
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Snag's wgpu line only switches Direct3D 12 on in the copy eframe
+      # brings. On another major version it is a second copy, eframe's has
+      # no Direct3D 12, and the fallback is gone with every test passing.
+      # It moves when eframe's does.
+      - dependency-name: wgpu
+        update-types: ["version-update:semver-major"]
     groups:
       # One pull request for every compatible update, rather than one each.
       compatible:
