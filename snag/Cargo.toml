@@ -38,7 +38,7 @@ notify-rust = "4"
 # The tray icon on Windows and macOS. Not on Linux, where tray-icon would need
 # libayatana-appindicator at build time and on every user's machine.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = "0.19"
+tray-icon = "0.26"
 
 # A second way to draw, for Windows machines where OpenGL cannot start:
 # virtual machines, Windows Sandbox, Remote Desktop, missing or broken GPU
