@@ -8,6 +8,13 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.8.3
+
+- **The AppImage works with AppImage managers.** It now says which version it
+  is and where updates come from, and each release has a `.zsync` file, so
+  tools like AppManager and AppImageUpdate can find a new version and fetch
+  only the parts that changed.
+
 ## 1.8.2
 
 - **Downloads in the queue show the video's picture**, so you can tell them
