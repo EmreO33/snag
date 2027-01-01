@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.8.4" date="2027-01-01">
+      <description>
+        <p>Security fixes in the library Snag uses for notifications, the
+          tray icon and accessibility.</p>
+      </description>
+    </release>
     <release version="1.8.3" date="2027-01-01">
       <description>
         <p>The AppImage tells AppImage managers which version it is and where

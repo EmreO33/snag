@@ -8,6 +8,15 @@ A heading may also carry a name after the version, and that name becomes the
 release title on GitHub. Those belong on feature releases, the x.y.0 ones, and
 never on a patch. They are optional even then.
 
+## 1.8.4
+
+- **Security fixes on Linux.** The library Snag uses for notifications, the
+  tray icon and accessibility had known flaws that let another program on the
+  same computer cut Snag off from them or crash it.
+- **The tray icon is more reliable.** On Windows it stays sharp when display
+  scaling changes and copes with a taskbar that starts late. On macOS 27,
+  left clicks work again.
+
 ## 1.8.3
 
 - **The AppImage works with AppImage managers.** It now says which version it
