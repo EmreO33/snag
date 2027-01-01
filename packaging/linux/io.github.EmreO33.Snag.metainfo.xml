@@ -96,6 +96,12 @@
   </keywords>
 
   <releases>
+    <release version="1.8.3" date="2027-01-01">
+      <description>
+        <p>The AppImage tells AppImage managers which version it is and where
+          updates come from, so they can keep it up to date.</p>
+      </description>
+    </release>
     <release version="1.8.2" date="2026-12-25">
       <description>
         <p>Downloads in the queue show the video's picture, and pressing
